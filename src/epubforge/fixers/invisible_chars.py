@@ -27,7 +27,6 @@ from epubforge.core.publication_href import read_publication_member, resolve_pub
 
 INVISIBLE_CHARS = frozenset(
     {
-        "­",  # SOFT HYPHEN
         "᠎",  # MONGOLIAN VOWEL SEPARATOR
         "​",  # ZERO WIDTH SPACE
         "‌",  # ZERO WIDTH NON-JOINER

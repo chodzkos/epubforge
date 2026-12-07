@@ -22,7 +22,8 @@ BOM = "﻿"
 
 
 def test_selected_set_contains_expected_characters() -> None:
-    assert {SHY, ZWSP, ZWJ, WJ, BOM} <= INVISIBLE_CHARS
+    assert {ZWSP, ZWJ, WJ, BOM} <= INVISIBLE_CHARS
+    assert SHY not in INVISIBLE_CHARS
     # Selektory wariantu (emoji) i znaki kierunku NIE są czyszczone.
     assert "️" not in INVISIBLE_CHARS
     assert "‎" not in INVISIBLE_CHARS
@@ -30,7 +31,7 @@ def test_selected_set_contains_expected_characters() -> None:
 
 def test_runs_of_three_or_more_are_removed() -> None:
     text, count = clean_invisible_runs(f"ab{ZWSP}{ZWSP}{ZWSP}cd{SHY}{WJ}{BOM}{ZWSP}ef")
-    assert text == "abcdef"
+    assert text == f"abcd{SHY}ef"
     assert count == 2
 
 
@@ -41,6 +42,16 @@ def test_short_runs_single_shy_and_emoji_are_kept() -> None:
     text, count = clean_invisible_runs(source)
     assert text == source
     assert count == 0
+
+
+def test_typo_opt_in_preserves_soft_hyphen(tmp_path: Path) -> None:
+    from epubforge.cli.main import main
+
+    junk = ZWSP * 3
+    path = build_epub(tmp_path / "b.epub", {"c.xhtml": xhtml(f"<p>nie{SHY}{junk}zwykły</p>")})
+    assert main(["typo", str(path), "--clean-invisible"]) == 0
+    chapter = read_member(path, "OEBPS/c.xhtml")
+    assert f"nie{SHY}zwykły" in chapter
 
 
 def test_run_between_emoji_keeps_single_joiner() -> None:
