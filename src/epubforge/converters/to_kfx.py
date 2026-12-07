@@ -3,6 +3,11 @@
 Główny silnik to Calibre ``ebook-convert`` z wtyczką KFX Output. Kindle
 Previewer 3 jest obsługiwany jako fallback eksperymentalny, ponieważ bywa
 bardziej wrażliwy na formatowanie EPUB.
+
+Profil ``kindle-pl-kfx`` (``KfxOptions(profile="kindle-pl-kfx")``) to osobny potok
+(:mod:`epubforge.converters.kfx_profile`): przygotowanie polskiego EPUB-a i
+``calibre-debug -r "KFX Output"`` — BEZ zastępczego Kindle Previewer. Profil
+``standard`` (domyślny) zachowuje dotychczasowe zachowanie bez zmian.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from pathlib import Path
 from typing import Literal
 
 from epubforge.converters._streaming import ProgressSink, run_command_streaming
+from epubforge.converters.kfx_profile import KINDLE_PL_KFX, run_kindle_pl_kfx
 from epubforge.converters.to_epub import ConversionResult
 from epubforge.core import Epub
 from epubforge.core.detection import Tool, Tools
@@ -25,6 +31,8 @@ from epubforge.core.streaming import CancelCheck, LineSink
 from epubforge.fixers import CssFixOptions, fix_css
 
 KfxEngine = Literal["calibre", "kindle-previewer", "auto"]
+KfxProfile = Literal["standard", "kindle-pl-kfx"]
+_PROFILES = ("standard", KINDLE_PL_KFX)
 
 _KP3_WARNING = (
     "WARNING: Kindle Previewer 3 engine is EXPERIMENTAL. "
@@ -42,10 +50,37 @@ class KfxOptions:
         fix_epub_first: czy przed konwersją uruchomić podstawowy CSS fixer.
             Fixer działa na KOPII źródła w katalogu tymczasowym, więc wejściowy
             plik EPUB użytkownika NIE jest modyfikowany (i nie powstaje ``.bak``).
+        profile: ``standard`` (dotychczasowe silniki) albo ``kindle-pl-kfx``
+            (polski EPUB → ``calibre-debug -r "KFX Output"``; bez Kindle Previewer
+            jako silnika — ``engine="kindle-previewer"`` jest odrzucany).
+        hyphenate: profil ``kindle-pl-kfx`` — dzielenie Pyphen + obejście językowe
+            (tylko polska książka); ``False`` pomija obejście.
+        clean_invisible: profil ``kindle-pl-kfx`` — usuń serie ≥ 3 niewidocznych znaków.
+        repair_spaces: profil ``kindle-pl-kfx`` — napraw spacje w nazwach zasobów.
+        timeout: profil ``kindle-pl-kfx`` — limit czasu procesu w sekundach
+            (``None`` = domyślny limit runnera).
     """
 
     engine: KfxEngine = "auto"
     fix_epub_first: bool = True
+    profile: KfxProfile = "standard"
+    hyphenate: bool = True
+    clean_invisible: bool = False
+    repair_spaces: bool = False
+    timeout: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.profile not in _PROFILES:
+            raise ValueError(
+                f"Nieznany profile {self.profile!r}; dozwolone: {', '.join(_PROFILES)}"
+            )
+        if self.profile == KINDLE_PL_KFX and self.engine == "kindle-previewer":
+            raise ValueError(
+                "Profil kindle-pl-kfx używa wyłącznie calibre-debug + KFX Output "
+                "(engine auto/calibre), bez Kindle Previewer jako silnika."
+            )
+        if self.timeout is not None and self.timeout <= 0:
+            raise ValueError("timeout musi być dodatni")
 
 
 def to_kfx(
@@ -65,6 +100,8 @@ def to_kfx(
         ConversionError: gdy subprocess zwróci błąd lub KP3 nie utworzy pliku KFX.
     """
     actual_options = options if options is not None else KfxOptions()
+    if actual_options.profile == KINDLE_PL_KFX:
+        return run_kindle_pl_kfx(source, target_dir, actual_options)
     source = Path(source)
     target_dir = Path(target_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -94,6 +131,15 @@ def to_kfx_streaming(
 ) -> ConversionResult:
     """Strumieniowy wariant :func:`to_kfx` — log na żywo, postęp i anulowanie."""
     actual_options = options if options is not None else KfxOptions()
+    if actual_options.profile == KINDLE_PL_KFX:
+        return run_kindle_pl_kfx(
+            source,
+            target_dir,
+            actual_options,
+            on_line=on_line,
+            on_progress=on_progress,
+            should_cancel=should_cancel,
+        )
     source = Path(source)
     target_dir = Path(target_dir)
     target_dir.mkdir(parents=True, exist_ok=True)

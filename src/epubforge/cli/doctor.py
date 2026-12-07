@@ -8,6 +8,7 @@ narzędzia ZAWSZE świeżo przez ``detect_with_cache(force=True)`` — z pomini�
 from __future__ import annotations
 
 import argparse
+import json
 import platform
 import sys
 
@@ -17,6 +18,7 @@ from rich.table import Table
 
 from epubforge import __version__
 from epubforge.core import Tool, detect_with_cache
+from epubforge.core.kfx_detection import KfxEnvironment, probe_kfx_environment
 from epubforge.i18n import _
 
 console = Console()
@@ -29,6 +31,7 @@ _PLATFORM_RESTRICTED = frozenset({"kindle_previewer", "kindlegen"})
 _TOOL_LABELS: tuple[tuple[str, str], ...] = (
     ("pandoc", "Pandoc"),
     ("calibre_ebook_convert", "Calibre ebook-convert"),
+    ("calibre_debug", "Calibre calibre-debug"),
     ("calibredb", "Calibre calibredb"),
     ("calibre_viewer", "Calibre ebook-viewer"),
     ("calibre_editor", "Calibre ebook-edit"),
@@ -44,6 +47,11 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
     """Rejestruje subkomendę ``doctor`` w głównym parserze argparse."""
     parser = subparsers.add_parser(
         "doctor", help=_("Diagnozuj środowisko — pełny raport wykrytych narzędzi (na żywo)")
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help=_("Wypisz raport jako jeden obiekt JSON na stdout"),
     )
     parser.set_defaults(func=run)
 
@@ -67,6 +75,10 @@ def _status(tool: Tool, name: str) -> str:
 def run(args: argparse.Namespace) -> int:
     """Pełny raport diagnostyczny — detekcja ZAWSZE na żywo (force=True, bez cache)."""
     tools = detect_with_cache(force=True)
+    kfx = _kfx_environment(tools)
+    if getattr(args, "json", False):
+        print(json.dumps(_json_report(tools, kfx), ensure_ascii=False))
+        return 0
 
     console.print(Panel.fit(f"EpubForge {__version__} — doctor", style="bold cyan"))
 
@@ -88,7 +100,62 @@ def run(args: argparse.Namespace) -> int:
         path = str(tool.path) if tool.path is not None else "—"
         tools_table.add_row(label, _status(tool, name), path)
     console.print(tools_table)
+    console.print(_kfx_table(kfx))
     return 0
+
+
+def _kfx_environment(tools: dict[str, Tool]) -> KfxEnvironment:
+    """Stan środowiska ``kindle-pl-kfx`` (z mapy detekcji, brakujące — na żywo)."""
+    return probe_kfx_environment(
+        calibre_debug=tools.get("calibre_debug"),
+        previewer_hint=tools.get("kindle_previewer"),
+    )
+
+
+def _kfx_table(kfx: KfxEnvironment) -> Table:
+    """Tabela tekstowa: calibre-debug, wtyczka KFX Output, Kindle Previewer (uczciwie)."""
+    table = Table(title=_("Eksport KFX (profil kindle-pl-kfx)"))
+    table.add_column(_("Element"))
+    table.add_column(_("Status"))
+    table.add_column(_("Szczegóły"))
+    debug = kfx.calibre_debug
+    table.add_row(
+        "calibre-debug",
+        _status(debug, "calibre_debug"),
+        str(debug.path) if debug.path is not None else "—",
+    )
+    plugin = kfx.plugin
+    plugin_icon = "✅" if plugin.active else "❌"
+    table.add_row(
+        "KFX Output",
+        f"{plugin_icon} {plugin.state}",
+        str(plugin.path) if plugin.path is not None else (plugin.detail or "—"),
+    )
+    hint = kfx.previewer_hint
+    table.add_row(
+        "Kindle Previewer",
+        "❔ " + _("nieznany do czasu eksportu"),
+        str(hint.path) if hint.available and hint.path is not None else "—",
+    )
+    return table
+
+
+def _json_report(tools: dict[str, Tool], kfx: KfxEnvironment) -> dict[str, object]:
+    """Raport ``doctor --json`` (schemat ``epubforge.doctor/1``)."""
+    return {
+        "schema": "epubforge.doctor/1",
+        "epubforge": __version__,
+        "system": {"os": platform.system(), "python": platform.python_version()},
+        "tools": {
+            name: {
+                "available": tool.available,
+                "path": str(tool.path) if tool.path is not None else None,
+                "version": tool.version,
+            }
+            for name, tool in sorted(tools.items())
+        },
+        "kfx": kfx.to_dict(),
+    }
 
 
 def run_info() -> int:

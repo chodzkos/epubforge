@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-07-23 01:10+0200\n"
+"POT-Creation-Date: 2026-12-07 17:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -60,7 +60,7 @@ msgstr ""
 msgid "Nieznana receptura {name}. Dozwolone: {allowed}"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:64 src/epubforge/gui/app.py:430
+#: src/epubforge/cli/doctor.py:72 src/epubforge/gui/app.py:446
 #: src/epubforge/recipes.py:244 src/epubforge/recipes.py:453
 msgid "brak"
 msgstr ""
@@ -126,7 +126,7 @@ msgstr ""
 msgid "Eksport {op} nie zwrócił wyniku konwersji"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:99 src/epubforge/recipes.py:425
+#: src/epubforge/cli/_batch.py:100 src/epubforge/recipes.py:425
 #, python-brace-format
 msgid "{modified} plików zmienionych, {deleted} usuniętych; nic nie zapisano"
 msgstr ""
@@ -145,53 +145,53 @@ msgstr ""
 msgid "Receptura {name}, krok {index}: {message}. Dozwolone: {allowed}"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:46 src/epubforge/cli/run.py:61
+#: src/epubforge/cli/_batch.py:47 src/epubforge/cli/run.py:69
 msgid "Liczba równoległych procesów roboczych (domyślnie: 1)"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:113 src/epubforge/cli/a11y.py:55
+#: src/epubforge/cli/_batch.py:114 src/epubforge/cli/a11y.py:55
 #: src/epubforge/cli/check.py:57 src/epubforge/cli/convert.py:41
 #: src/epubforge/cli/convert.py:44 src/epubforge/cli/fix.py:132
-#: src/epubforge/cli/kfx.py:43 src/epubforge/cli/kfx.py:46
-#: src/epubforge/cli/meta.py:40 src/epubforge/cli/mobi.py:54
-#: src/epubforge/cli/mobi.py:57 src/epubforge/cli/run.py:94
-#: src/epubforge/cli/run.py:172 src/epubforge/cli/stats.py:39
-#: src/epubforge/cli/toc.py:58 src/epubforge/cli/upgrade.py:45
-#: src/epubforge/gui/tabs/stats.py:199
+#: src/epubforge/cli/kfx.py:171 src/epubforge/cli/meta.py:41
+#: src/epubforge/cli/mobi.py:54 src/epubforge/cli/mobi.py:57
+#: src/epubforge/cli/run.py:102 src/epubforge/cli/run.py:216
+#: src/epubforge/cli/stats.py:39 src/epubforge/cli/toc.py:58
+#: src/epubforge/cli/upgrade.py:45 src/epubforge/gui/tabs/stats.py:199
 #, python-brace-format
 msgid "Błąd: {error}"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:129
+#: src/epubforge/cli/_batch.py:130
 msgid "Plik"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:130 src/epubforge/cli/doctor.py:82
+#: src/epubforge/cli/_batch.py:131 src/epubforge/cli/doctor.py:94
+#: src/epubforge/cli/doctor.py:119
 msgid "Status"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:131
+#: src/epubforge/cli/_batch.py:132
 msgid "Czas"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:133
+#: src/epubforge/cli/_batch.py:134
 msgid "OK"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:133
+#: src/epubforge/cli/_batch.py:134
 msgid "FAIL"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:158 src/epubforge/cli/run.py:190
+#: src/epubforge/cli/_batch.py:159 src/epubforge/cli/run.py:234
 msgid "--jobs musi być większe od zera"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:207
+#: src/epubforge/cli/_batch.py:214
 #, python-brace-format
 msgid "{path}: plik binarny, delta rozmiaru {delta:+d} B"
 msgstr ""
 
-#: src/epubforge/cli/_batch.py:238
+#: src/epubforge/cli/_batch.py:245
 #, python-brace-format
 msgid "... skrócono diff o {count} linii; użyj --diff-full, aby zobaczyć całość"
 msgstr ""
@@ -298,48 +298,64 @@ msgstr ""
 msgid "Utworzono EPUB: {path}"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:46
+#: src/epubforge/cli/doctor.py:49
 msgid "Diagnozuj środowisko — pełny raport wykrytych narzędzi (na żywo)"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:61
+#: src/epubforge/cli/doctor.py:54
+msgid "Wypisz raport jako jeden obiekt JSON na stdout"
+msgstr ""
+
+#: src/epubforge/cli/doctor.py:69
 msgid "dostępny"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:63
+#: src/epubforge/cli/doctor.py:71
 msgid "ℹ️ niedostępne na tej platformie (Windows/macOS)"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:73
+#: src/epubforge/cli/doctor.py:85
 msgid "System"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:74
-#: src/epubforge/gui/widgets/css_inspector.py:183
+#: src/epubforge/cli/doctor.py:86 src/epubforge/cli/doctor.py:118
+#: src/epubforge/gui/widgets/css_inspector.py:213
 msgid "Element"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:75 src/epubforge/gui/preview/reader_ui.py:146
+#: src/epubforge/cli/doctor.py:87 src/epubforge/gui/preview/reader_ui.py:146
 msgid "Wartość"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:80
+#: src/epubforge/cli/doctor.py:92
 msgid "Narzędzia"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:81
+#: src/epubforge/cli/doctor.py:93
 msgid "Narzędzie"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:83
+#: src/epubforge/cli/doctor.py:95
 msgid "Ścieżka"
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:100
+#: src/epubforge/cli/doctor.py:117
+msgid "Eksport KFX (profil kindle-pl-kfx)"
+msgstr ""
+
+#: src/epubforge/cli/doctor.py:120
+msgid "Szczegóły"
+msgstr ""
+
+#: src/epubforge/cli/doctor.py:137
+msgid "nieznany do czasu eksportu"
+msgstr ""
+
+#: src/epubforge/cli/doctor.py:167
 msgid "Dostępne narzędzia: "
 msgstr ""
 
-#: src/epubforge/cli/doctor.py:102
+#: src/epubforge/cli/doctor.py:169
 msgid "Nie wykryto żadnych narzędzi."
 msgstr ""
 
@@ -473,7 +489,7 @@ msgid "Pokaż diff zmian bez zapisywania EPUB-a"
 msgstr ""
 
 #: src/epubforge/cli/fix.py:114 src/epubforge/cli/hyphenate.py:59
-#: src/epubforge/cli/run.py:55 src/epubforge/cli/typo.py:88
+#: src/epubforge/cli/run.py:63 src/epubforge/cli/typo.py:88
 msgid "Nie skracaj diffów w trybie --dry-run"
 msgstr ""
 
@@ -502,25 +518,75 @@ msgstr ""
 msgid "Dziel także nagłówki h1-h3 przy metodzie soft-hyphen"
 msgstr ""
 
-#: src/epubforge/cli/kfx.py:18
+#: src/epubforge/cli/kfx.py:40
 msgid "Konwertuj EPUB do KFX"
 msgstr ""
 
-#: src/epubforge/cli/kfx.py:19 src/epubforge/cli/mobi.py:19
+#: src/epubforge/cli/kfx.py:41 src/epubforge/cli/mobi.py:19
 msgid "Plik EPUB do konwersji"
 msgstr ""
 
-#: src/epubforge/cli/kfx.py:24
+#: src/epubforge/cli/kfx.py:46
 msgid "Silnik KFX; domyślnie auto: Calibre+KFX Output, potem Kindle Previewer"
 msgstr ""
 
-#: src/epubforge/cli/kfx.py:31 src/epubforge/cli/mobi.py:38
+#: src/epubforge/cli/kfx.py:53 src/epubforge/cli/mobi.py:38
 msgid "Nie uruchamiaj CSS fixera przed konwersją"
 msgstr ""
 
-#: src/epubforge/cli/kfx.py:51
+#: src/epubforge/cli/kfx.py:60
+msgid ""
+"Profil eksportu: standard albo kindle-pl-kfx (polski EPUB, calibre-debug "
+"+ KFX Output, bez Kindle Previewer jako silnika)"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:68
+msgid "Katalog wyniku; domyślnie katalog pliku źródłowego"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:73
+msgid "Wypisz na stdout jeden obiekt JSON z wynikiem (logi na stderr)"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:86
+msgid "kindle-pl-kfx: bez dzielenia wyrazów i obejścia językowego"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:91
+msgid "kindle-pl-kfx: usuń serie co najmniej 3 niewidocznych znaków"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:96
+msgid "kindle-pl-kfx: napraw spacje w nazwach zasobów (kopia tymczasowa)"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:102
+msgid "kindle-pl-kfx: limit czasu konwersji w sekundach"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:165
+#, python-brace-format
+msgid "Ostrzeżenie: {message}"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:167
 #, python-brace-format
 msgid "Utworzono KFX: {path}"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:169 src/epubforge/gui/tabs/converter.py:439
+#: src/epubforge/gui/tabs/converter.py:440 src/epubforge/gui/tabs/kfx.py:381
+#: src/epubforge/gui/tabs/kfx.py:382 src/epubforge/gui/tabs/validator.py:435
+#: src/epubforge/gui/widgets/search_panel.py:271
+msgid "Anulowano"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:202
+msgid "--timeout musi być liczbą sekund"
+msgstr ""
+
+#: src/epubforge/cli/kfx.py:204
+msgid "--timeout musi być większe od zera"
 msgstr ""
 
 #: src/epubforge/cli/main.py:62
@@ -576,51 +642,51 @@ msgstr ""
 msgid "Ustaw numer tomu (np. 2 lub 1.5)"
 msgstr ""
 
-#: src/epubforge/cli/meta.py:37
+#: src/epubforge/cli/meta.py:38
 #, python-brace-format
 msgid "Zapisano metadane: {path}\n"
 msgstr ""
 
-#: src/epubforge/cli/meta.py:77
+#: src/epubforge/cli/meta.py:78
 msgid "—"
-msgstr ""
-
-#: src/epubforge/cli/meta.py:86
-#, python-brace-format
-msgid "Tytuł:    {value}"
 msgstr ""
 
 #: src/epubforge/cli/meta.py:87
 #, python-brace-format
-msgid "Autorzy:  {value}"
+msgid "Tytuł:    {value}"
 msgstr ""
 
 #: src/epubforge/cli/meta.py:88
 #, python-brace-format
-msgid "Język:    {value}"
+msgid "Autorzy:  {value}"
 msgstr ""
 
 #: src/epubforge/cli/meta.py:89
 #, python-brace-format
-msgid "Wydawca:  {value}"
+msgid "Język:    {value}"
 msgstr ""
 
 #: src/epubforge/cli/meta.py:90
 #, python-brace-format
-msgid "Data:     {value}"
+msgid "Wydawca:  {value}"
 msgstr ""
 
 #: src/epubforge/cli/meta.py:91
 #, python-brace-format
-msgid "ISBN:     {value}"
+msgid "Data:     {value}"
 msgstr ""
 
 #: src/epubforge/cli/meta.py:92
 #, python-brace-format
-msgid "Tematy:   {value}"
+msgid "ISBN:     {value}"
 msgstr ""
 
 #: src/epubforge/cli/meta.py:93
+#, python-brace-format
+msgid "Tematy:   {value}"
+msgstr ""
+
+#: src/epubforge/cli/meta.py:94
 #, python-brace-format
 msgid "Cykl:     {value}"
 msgstr ""
@@ -663,70 +729,87 @@ msgstr ""
 msgid "Opis"
 msgstr ""
 
-#: src/epubforge/cli/run.py:38
+#: src/epubforge/cli/run.py:46
 msgid "Uruchom recepturę TOML na plikach EPUB"
 msgstr ""
 
-#: src/epubforge/cli/run.py:39
+#: src/epubforge/cli/run.py:47
 msgid "Nazwa receptury albo ścieżka .toml"
 msgstr ""
 
-#: src/epubforge/cli/run.py:40
+#: src/epubforge/cli/run.py:48
 msgid "Pliki EPUB do przetworzenia"
 msgstr ""
 
-#: src/epubforge/cli/run.py:41
+#: src/epubforge/cli/run.py:49
 msgid "Katalog wyników eksportu"
 msgstr ""
 
-#: src/epubforge/cli/run.py:45
+#: src/epubforge/cli/run.py:53
 msgid "Wypisz dostępne receptury i zakończ"
 msgstr ""
 
-#: src/epubforge/cli/run.py:50
+#: src/epubforge/cli/run.py:58
 msgid "Pokaż zmiany fixerów bez zapisu; kroki eksportu zostaną pominięte"
 msgstr ""
 
-#: src/epubforge/cli/run.py:66
+#: src/epubforge/cli/run.py:74
 msgid "Nadpisz istniejące pliki wyjściowe (nie dotyczy kolizji między wejściami)"
 msgstr ""
 
-#: src/epubforge/cli/run.py:73
+#: src/epubforge/cli/run.py:81
 msgid ""
 "Układ ścieżek wyjściowych: preserve (płasko w --out-dir) albo unique "
 "(podkatalog per wejście — bez kolizji między plikami o tym samym stem)"
 msgstr ""
 
-#: src/epubforge/cli/run.py:85
+#: src/epubforge/cli/run.py:93
 msgid "Błąd: podaj nazwę receptury albo ścieżkę .toml"
 msgstr ""
 
-#: src/epubforge/cli/run.py:88
+#: src/epubforge/cli/run.py:96
 msgid "Błąd: podaj co najmniej jeden plik EPUB"
 msgstr ""
 
-#: src/epubforge/cli/run.py:126
+#: src/epubforge/cli/run.py:137
 #, python-brace-format
 msgid "Przerwano przed zapisem — wykryto {count} kolizji ścieżek wyjściowych:"
 msgstr ""
 
-#: src/epubforge/cli/run.py:135
+#: src/epubforge/cli/run.py:146
 msgid ""
 "Użyj --force (nadpisanie istniejących) lub --output-layout unique "
 "(rozdzielenie wyjść)."
 msgstr ""
 
-#: src/epubforge/cli/run.py:146
+#: src/epubforge/cli/run.py:169
+#, python-brace-format
+msgid "Błąd wspólnej zależności [{cause}]: {error}"
+msgstr ""
+
+#: src/epubforge/cli/run.py:172
+msgid "Nie przetworzono żadnego pliku."
+msgstr ""
+
+#: src/epubforge/cli/run.py:182
+msgid "wspólna zależność"
+msgstr ""
+
+#: src/epubforge/cli/run.py:182
+msgid "ten plik"
+msgstr ""
+
+#: src/epubforge/cli/run.py:190
 #, python-brace-format
 msgid "Receptura {recipe}: {path}"
 msgstr ""
 
-#: src/epubforge/cli/run.py:164 src/epubforge/gui/tabs/fixer.py:981
+#: src/epubforge/cli/run.py:208 src/epubforge/gui/tabs/fixer.py:985
 #, python-brace-format
 msgid "Wyniki eksportu: {paths}"
 msgstr ""
 
-#: src/epubforge/cli/run.py:176
+#: src/epubforge/cli/run.py:220
 msgid "Brak dostępnych receptur"
 msgstr ""
 
@@ -848,15 +931,15 @@ msgstr ""
 msgid "Usunięto {n} wpisów. Zapisano do: {path}"
 msgstr ""
 
-#: src/epubforge/cli/typo.py:24 src/epubforge/gui/tabs/fixer.py:1018
+#: src/epubforge/cli/typo.py:24 src/epubforge/gui/tabs/fixer.py:1022
 msgid "cudzysłowy"
 msgstr ""
 
-#: src/epubforge/cli/typo.py:25 src/epubforge/gui/tabs/fixer.py:1019
+#: src/epubforge/cli/typo.py:25 src/epubforge/gui/tabs/fixer.py:1023
 msgid "pauzy"
 msgstr ""
 
-#: src/epubforge/cli/typo.py:26 src/epubforge/gui/tabs/fixer.py:1020
+#: src/epubforge/cli/typo.py:26 src/epubforge/gui/tabs/fixer.py:1024
 msgid "wielokropki"
 msgstr ""
 
@@ -953,7 +1036,7 @@ msgid ""
 msgstr ""
 
 #: src/epubforge/converters/pdf2md.py:88
-#: src/epubforge/converters/to_epub.py:185
+#: src/epubforge/converters/to_epub.py:195
 #, python-brace-format
 msgid "Konwersja przez {engine} nie powiodła się (kod wyjścia {code})."
 msgstr ""
@@ -964,15 +1047,15 @@ msgid ""
 "zabezpieczeń."
 msgstr ""
 
-#: src/epubforge/converters/to_epub.py:198
+#: src/epubforge/converters/to_epub.py:208
 msgid "Pandoc nie obsługuje formatów Kindle (MOBI/AZW3/AZW/PRC) — użyj Calibre."
 msgstr ""
 
-#: src/epubforge/converters/to_epub.py:205
+#: src/epubforge/converters/to_epub.py:215
 msgid "Silnik pdf2md obsługuje wyłącznie pliki PDF."
 msgstr ""
 
-#: src/epubforge/converters/to_epub.py:386
+#: src/epubforge/converters/to_epub.py:396
 #, python-brace-format
 msgid "Konwersja przez {engine} przekroczyła limit czasu."
 msgstr ""
@@ -1054,58 +1137,72 @@ msgstr ""
 msgid "Pominięto {count} fontów ponad limit liczby fontów ({limit})."
 msgstr ""
 
-#: src/epubforge/fixers/fonts.py:168
+#: src/epubforge/fixers/fonts.py:163 src/epubforge/fixers/fonts.py:190
+msgid "brak zasobu publikacji w archiwum"
+msgstr ""
+
+#: src/epubforge/fixers/fonts.py:169
 #, python-brace-format
 msgid ""
 "{path}: font zbyt duży do bezpiecznego automatycznego ograniczenia "
 "({size} > {limit} B)"
 msgstr ""
 
-#: src/epubforge/fixers/fonts.py:176
+#: src/epubforge/fixers/fonts.py:181
 #, python-brace-format
 msgid ""
 "{path}: pominięto — przekroczony łączny budżet subsettingu fontów "
 "({limit} B)"
 msgstr ""
 
-#: src/epubforge/fixers/fonts.py:280
+#: src/epubforge/fixers/fonts.py:199
+msgid "nie udało się odczytać fontu"
+msgstr ""
+
+#: src/epubforge/fixers/fonts.py:213
+msgid "pominięto: @font-face z unicode-range"
+msgstr ""
+
+#: src/epubforge/fixers/fonts.py:216
+#, python-brace-format
+msgid "{path}: WOFF2 wymaga brotli (pip install \"epubforge[fonts]\") — pominięto"
+msgstr ""
+
+#: src/epubforge/fixers/fonts.py:220
+msgid "pominięto WOFF2: brak brotli"
+msgstr ""
+
+#: src/epubforge/fixers/fonts.py:230
+msgid ""
+"Subsetting fontów wymaga fonttools. Zainstaluj: pip install "
+"\"epubforge[fonts]\""
+msgstr ""
+
+#: src/epubforge/fixers/fonts.py:284
 #, python-brace-format
 msgid ""
 "Publikacja ma zbyt dużą liczbę plików do bezpiecznego automatycznego "
 "skanu znaków ({count} > {limit})."
 msgstr ""
 
-#: src/epubforge/fixers/fonts.py:313
+#: src/epubforge/fixers/fonts.py:293
+#, python-brace-format
+msgid "{path}: brak dokumentu spine w archiwum"
+msgstr ""
+
+#: src/epubforge/fixers/fonts.py:307 src/epubforge/fixers/fonts.py:378
+#, python-brace-format
+msgid "{path}: brak arkusza CSS w archiwum"
+msgstr ""
+
+#: src/epubforge/fixers/fonts.py:317
 #, python-brace-format
 msgid ""
 "Treść publikacji jest zbyt duża do bezpiecznego automatycznego skanu "
 "znaków ({size} > {limit} B)."
 msgstr ""
 
-#: src/epubforge/fixers/fonts.py:199
-msgid "nie udało się odczytać fontu"
-msgstr ""
-
-#: src/epubforge/fixers/fonts.py:162
-msgid "pominięto: @font-face z unicode-range"
-msgstr ""
-
-#: src/epubforge/fixers/fonts.py:165
-#, python-brace-format
-msgid "{path}: WOFF2 wymaga brotli (pip install \"epubforge[fonts]\") — pominięto"
-msgstr ""
-
-#: src/epubforge/fixers/fonts.py:169
-msgid "pominięto WOFF2: brak brotli"
-msgstr ""
-
-#: src/epubforge/fixers/fonts.py:179
-msgid ""
-"Subsetting fontów wymaga fonttools. Zainstaluj: pip install "
-"\"epubforge[fonts]\""
-msgstr ""
-
-#: src/epubforge/fixers/images.py:157
+#: src/epubforge/fixers/images.py:160
 msgid ""
 "Optymalizacja obrazów wymaga biblioteki Pillow. Zainstaluj: pip install "
 "\"epubforge[images]\""
@@ -1116,7 +1213,7 @@ msgid "O programie"
 msgstr ""
 
 #: src/epubforge/gui/app.py:79 src/epubforge/gui/tabs/fixer.py:130
-#: src/epubforge/gui/widgets/search_panel.py:132
+#: src/epubforge/gui/widgets/search_panel.py:149
 msgid "Zamknij"
 msgstr ""
 
@@ -1177,49 +1274,61 @@ msgstr ""
 msgid "Język: {language}"
 msgstr ""
 
-#: src/epubforge/gui/app.py:389 src/epubforge/gui/tabs/editor.py:404
-#: src/epubforge/gui/tabs/editor.py:420
-msgid "Niezapisane zmiany"
+#: src/epubforge/gui/app.py:389 src/epubforge/gui/app.py:397
+msgid "Operacja w toku"
 msgstr ""
 
 #: src/epubforge/gui/app.py:390
+msgid "Poczekaj na zakończenie wyszukiwania lub zamiany."
+msgstr ""
+
+#: src/epubforge/gui/app.py:398
+msgid "Poczekaj na zakończenie naprawy lub modernizacji EPUB."
+msgstr ""
+
+#: src/epubforge/gui/app.py:405 src/epubforge/gui/tabs/editor.py:484
+#: src/epubforge/gui/tabs/editor.py:500
+msgid "Niezapisane zmiany"
+msgstr ""
+
+#: src/epubforge/gui/app.py:406
 msgid "Są niezapisane zmiany. Zamknąć mimo to?"
 msgstr ""
 
-#: src/epubforge/gui/app.py:438
+#: src/epubforge/gui/app.py:454
 msgid "Automatyczny"
 msgstr ""
 
-#: src/epubforge/gui/app.py:439 src/epubforge/gui/app.py:447
+#: src/epubforge/gui/app.py:455 src/epubforge/gui/app.py:463
 msgid "Jasny"
 msgstr ""
 
-#: src/epubforge/gui/app.py:440 src/epubforge/gui/app.py:449
+#: src/epubforge/gui/app.py:456 src/epubforge/gui/app.py:465
 msgid "Ciemny"
 msgstr ""
 
-#: src/epubforge/gui/app.py:450 src/epubforge/gui/app.py:461
-#: src/epubforge/gui/preview/book_preview.py:473
+#: src/epubforge/gui/app.py:466 src/epubforge/gui/app.py:477
+#: src/epubforge/gui/preview/book_preview.py:477
 msgid "Auto"
 msgstr ""
 
-#: src/epubforge/gui/app.py:456
+#: src/epubforge/gui/app.py:472
 msgid "Polski"
 msgstr ""
 
-#: src/epubforge/gui/app.py:458
+#: src/epubforge/gui/app.py:474
 msgid "English"
 msgstr ""
 
-#: src/epubforge/gui/app.py:460
+#: src/epubforge/gui/app.py:476
 msgid "Deutsch"
 msgstr ""
 
-#: src/epubforge/gui/app.py:481
+#: src/epubforge/gui/app.py:497
 msgid "Błąd krytyczny"
 msgstr ""
 
-#: src/epubforge/gui/app.py:482
+#: src/epubforge/gui/app.py:498
 #, python-brace-format
 msgid ""
 "Wystąpił nieoczekiwany błąd:\n"
@@ -1258,7 +1367,7 @@ msgid "ISBN książki (10 lub 13 cyfr)"
 msgstr ""
 
 #: src/epubforge/gui/metadata_fetch.py:143
-#: src/epubforge/gui/widgets/search_panel.py:116
+#: src/epubforge/gui/widgets/search_panel.py:133
 msgid "Szukaj"
 msgstr ""
 
@@ -1289,12 +1398,8 @@ msgstr ""
 
 #: src/epubforge/gui/metadata_fetch.py:216
 #: src/epubforge/gui/metadata_fetch.py:281
-#: src/epubforge/gui/widgets/search_panel.py:218
+#: src/epubforge/gui/widgets/search_panel.py:232
 msgid "Szukam…"
-msgstr ""
-
-#: src/epubforge/gui/widgets/search_panel.py:280
-msgid "Zamieniam…"
 msgstr ""
 
 #: src/epubforge/gui/metadata_fetch.py:232
@@ -1635,12 +1740,12 @@ msgid "Użyto szybkiego podglądu zamiast dokładnego."
 msgstr ""
 
 #: src/epubforge/gui/preview/book_preview.py:342
-#: src/epubforge/gui/preview/book_preview.py:474
+#: src/epubforge/gui/preview/book_preview.py:478
 msgid "Dokładny"
 msgstr ""
 
 #: src/epubforge/gui/preview/book_preview.py:342
-#: src/epubforge/gui/preview/book_preview.py:475
+#: src/epubforge/gui/preview/book_preview.py:479
 msgid "Szybki"
 msgstr ""
 
@@ -1661,8 +1766,8 @@ msgid "Fallback"
 msgstr ""
 
 #: src/epubforge/gui/preview/book_preview.py:348
-#: src/epubforge/gui/tabs/editor.py:168 src/epubforge/gui/tabs/editor.py:391
-#: src/epubforge/gui/tabs/validator.py:292
+#: src/epubforge/gui/tabs/editor.py:201 src/epubforge/gui/tabs/editor.py:471
+#: src/epubforge/gui/tabs/validator.py:295
 #: src/epubforge/gui/tabs/validator_results.py:140
 msgid "Błąd"
 msgstr ""
@@ -1672,13 +1777,33 @@ msgstr ""
 msgid "{backend} · {status}"
 msgstr ""
 
-#: src/epubforge/gui/preview/controller.py:81
+#: src/epubforge/gui/preview/controller.py:98
+#: src/epubforge/gui/preview/controller.py:114
+#: src/epubforge/gui/preview/snapshot_worker.py:176
+#: src/epubforge/gui/preview/snapshot_worker.py:186
+msgid "Arkusz CSS jest zbyt duży do bezpiecznego podglądu."
+msgstr ""
+
+#: src/epubforge/gui/preview/controller.py:100
+#: src/epubforge/gui/preview/controller.py:116
+#: src/epubforge/gui/preview/snapshot_worker.py:178
+#: src/epubforge/gui/preview/snapshot_worker.py:188
+msgid "Dokument jest zbyt duży do bezpiecznego podglądu."
+msgstr ""
+
+#: src/epubforge/gui/preview/controller.py:130
 msgid "Otwórz rozdział przed podglądem zmian CSS."
 msgstr ""
 
-#: src/epubforge/gui/preview/controller.py:104
+#: src/epubforge/gui/preview/controller.py:153
 #, python-brace-format
 msgid "Niepoprawny XHTML: {error}"
+msgstr ""
+
+#: src/epubforge/gui/preview/controller.py:194
+msgid ""
+"Plik źródłowy zmienił się podczas przygotowywania podglądu. Odśwież "
+"podgląd."
 msgstr ""
 
 #: src/epubforge/gui/preview/reader_settings_ui.py:52
@@ -1967,19 +2092,26 @@ msgstr ""
 msgid "Viewport {width}x{height} CSS px · DPR {dpr} (symulacyjne)"
 msgstr ""
 
-#: src/epubforge/gui/preview/rewrite.py:158
+#: src/epubforge/gui/preview/rewrite.py:376
 msgid "Zablokowano odwołanie poza publikację."
 msgstr ""
 
-#: src/epubforge/gui/preview/rewrite.py:172
+#: src/epubforge/gui/preview/rewrite.py:390
 msgid "Zablokowano niebezpieczną ścieżkę zasobu."
 msgstr ""
 
-#: src/epubforge/gui/preview/rewrite.py:183
+#: src/epubforge/gui/preview/rewrite.py:401
 msgid "Brak zasobu wskazanego przez publikację."
 msgstr ""
 
-#: src/epubforge/gui/preview/snapshot_worker.py:187
+#: src/epubforge/gui/preview/snapshot_worker.py:61
+#, python-brace-format
+msgid ""
+"Podgląd jest zbyt duży do bezpiecznego wygenerowania. Rozmiar: {current};"
+" limit: {limit}."
+msgstr ""
+
+#: src/epubforge/gui/preview/snapshot_worker.py:374
 #, python-brace-format
 msgid "Nie udało się przygotować podglądu: {error}"
 msgstr ""
@@ -1988,24 +2120,34 @@ msgstr ""
 msgid "Brak aktywnej sesji publikacji dla dokładnego podglądu."
 msgstr ""
 
-#: src/epubforge/gui/preview/webengine_backend.py:359
+#: src/epubforge/gui/preview/webengine_backend.py:372
 msgid "Częściowe odświeżenie CSS nie powiodło się; przeładowano dokument."
 msgstr ""
 
-#: src/epubforge/gui/preview/webengine_backend.py:431
+#: src/epubforge/gui/preview/webengine_backend.py:444
 msgid "Nie udało się wyrenderować nowej wersji; zachowano ostatnią poprawną."
 msgstr ""
 
-#: src/epubforge/gui/preview/webengine_backend.py:445
+#: src/epubforge/gui/preview/webengine_backend.py:458
 msgid "Proces renderera podglądu został zakończony."
 msgstr ""
 
-#: src/epubforge/gui/preview/webengine_backend.py:455
+#: src/epubforge/gui/preview/webengine_backend.py:468
 msgid "Renderer podglądu uległ ponownej awarii."
 msgstr ""
 
-#: src/epubforge/gui/preview/webengine_backend.py:486
+#: src/epubforge/gui/preview/webengine_backend.py:499
 msgid "Zablokowano nawigację poza publikację."
+msgstr ""
+
+#: src/epubforge/gui/preview/webengine_security.py:121
+#: src/epubforge/gui/tabs/editor.py:327
+#: src/epubforge/gui/widgets/image_preview.py:48
+msgid "Obraz jest zbyt duży do bezpiecznego podglądu."
+msgstr ""
+
+#: src/epubforge/gui/preview/webengine_security.py:128
+msgid "Nie udało się wczytać obrazu."
 msgstr ""
 
 #: src/epubforge/gui/tabs/converter.py:99
@@ -2032,7 +2174,7 @@ msgstr ""
 msgid "Kod języka treści, np. pl, en, de"
 msgstr ""
 
-#: src/epubforge/gui/tabs/converter.py:161 src/epubforge/gui/tabs/editor.py:52
+#: src/epubforge/gui/tabs/converter.py:161 src/epubforge/gui/tabs/editor.py:56
 #: src/epubforge/gui/tabs/fixer.py:451
 msgid "Obrazy"
 msgstr ""
@@ -2061,11 +2203,11 @@ msgstr ""
 msgid "Folder na pliki .epub; puste = zapis obok pliku źródłowego"
 msgstr ""
 
-#: src/epubforge/gui/tabs/converter.py:183 src/epubforge/gui/tabs/kfx.py:240
+#: src/epubforge/gui/tabs/converter.py:183 src/epubforge/gui/tabs/kfx.py:198
 msgid "Folder wyjściowy"
 msgstr ""
 
-#: src/epubforge/gui/tabs/converter.py:186 src/epubforge/gui/tabs/kfx.py:258
+#: src/epubforge/gui/tabs/converter.py:186 src/epubforge/gui/tabs/kfx.py:216
 msgid "Konwertuj"
 msgstr ""
 
@@ -2075,9 +2217,9 @@ msgid ""
 "Puste pole 'Folder wyjściowy' = zapis obok pliku źródłowego."
 msgstr ""
 
-#: src/epubforge/gui/tabs/converter.py:195 src/epubforge/gui/tabs/kfx.py:253
-#: src/epubforge/gui/tabs/validator.py:138
-#: src/epubforge/gui/widgets/search_panel.py:126
+#: src/epubforge/gui/tabs/converter.py:195 src/epubforge/gui/tabs/kfx.py:211
+#: src/epubforge/gui/tabs/validator.py:140
+#: src/epubforge/gui/widgets/search_panel.py:143
 msgid "Anuluj"
 msgstr ""
 
@@ -2094,7 +2236,7 @@ msgid "Otwiera wybrany PDF w aplikacji pdf2md (GUI)"
 msgstr ""
 
 #: src/epubforge/gui/tabs/converter.py:249 src/epubforge/gui/tabs/fixer.py:120
-#: src/epubforge/gui/tabs/fixer.py:604 src/epubforge/gui/tabs/kfx.py:244
+#: src/epubforge/gui/tabs/fixer.py:604 src/epubforge/gui/tabs/kfx.py:202
 msgid "Log"
 msgstr ""
 
@@ -2172,44 +2314,37 @@ msgstr ""
 msgid "Konwertowanie..."
 msgstr ""
 
-#: src/epubforge/gui/tabs/converter.py:414 src/epubforge/gui/tabs/kfx.py:381
-#: src/epubforge/gui/tabs/validator.py:383
+#: src/epubforge/gui/tabs/converter.py:414 src/epubforge/gui/tabs/kfx.py:356
+#: src/epubforge/gui/tabs/validator.py:386
 msgid "Anulowanie…"
 msgstr ""
 
 #: src/epubforge/gui/tabs/converter.py:433 src/epubforge/gui/tabs/fixer.py:189
-#: src/epubforge/gui/tabs/fixer.py:821 src/epubforge/gui/tabs/kfx.py:400
+#: src/epubforge/gui/tabs/fixer.py:821 src/epubforge/gui/tabs/kfx.py:375
 #, python-brace-format
 msgid "Zakończono: {done}/{total} OK"
 msgstr ""
 
-#: src/epubforge/gui/tabs/converter.py:439
-#: src/epubforge/gui/tabs/converter.py:440 src/epubforge/gui/tabs/kfx.py:406
-#: src/epubforge/gui/tabs/kfx.py:407 src/epubforge/gui/tabs/validator.py:432
-#: src/epubforge/gui/widgets/search_panel.py:245
-msgid "Anulowano"
-msgstr ""
-
 #: src/epubforge/gui/tabs/converter.py:445 src/epubforge/gui/tabs/fixer.py:137
 #: src/epubforge/gui/tabs/fixer.py:197 src/epubforge/gui/tabs/fixer.py:829
-#: src/epubforge/gui/tabs/kfx.py:412
+#: src/epubforge/gui/tabs/kfx.py:387
 #, python-brace-format
 msgid "BŁĄD: {message}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/converter.py:446 src/epubforge/gui/tabs/kfx.py:413
+#: src/epubforge/gui/tabs/converter.py:446 src/epubforge/gui/tabs/kfx.py:388
 msgid "Konwersja przerwana błędem"
 msgstr ""
 
-#: src/epubforge/gui/tabs/converter.py:485 src/epubforge/gui/tabs/fixer.py:921
-#: src/epubforge/gui/tabs/fixer.py:954 src/epubforge/gui/tabs/fixer.py:977
-#: src/epubforge/gui/tabs/kfx.py:447 src/epubforge/gui/tabs/kfx.py:487
+#: src/epubforge/gui/tabs/converter.py:485 src/epubforge/gui/tabs/fixer.py:925
+#: src/epubforge/gui/tabs/fixer.py:958 src/epubforge/gui/tabs/fixer.py:981
+#: src/epubforge/gui/tabs/kfx.py:438 src/epubforge/gui/tabs/kfx.py:478
 #, python-brace-format
 msgid "BŁĄD: {error}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/converter.py:489 src/epubforge/gui/tabs/kfx.py:452
-#: src/epubforge/gui/tabs/kfx.py:492
+#: src/epubforge/gui/tabs/converter.py:489 src/epubforge/gui/tabs/kfx.py:443
+#: src/epubforge/gui/tabs/kfx.py:483
 #, python-brace-format
 msgid "OK [{engine}]: {name}"
 msgstr ""
@@ -2232,62 +2367,84 @@ msgid ""
 "Calibre)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:50
+#: src/epubforge/gui/tabs/editor.py:54
 msgid "Tekst"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:51
+#: src/epubforge/gui/tabs/editor.py:55
 msgid "Style"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:53
+#: src/epubforge/gui/tabs/editor.py:57
 msgid "Fonty"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:54
+#: src/epubforge/gui/tabs/editor.py:58
 msgid "Inne"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:155
+#: src/epubforge/gui/tabs/editor.py:173
+msgid "Poczekaj na zakończenie zamiany."
+msgstr ""
+
+#: src/epubforge/gui/tabs/editor.py:176
+msgid "Poczekaj na zakończenie wyszukiwania lub je anuluj."
+msgstr ""
+
+#: src/epubforge/gui/tabs/editor.py:186
 msgid "Otwórz EPUB"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:155
+#: src/epubforge/gui/tabs/editor.py:186
 msgid "Pliki EPUB (*.epub)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:168
+#: src/epubforge/gui/tabs/editor.py:201
 #, python-brace-format
 msgid ""
 "Nie udało się otworzyć EPUB:\n"
 "{e}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:307
+#: src/epubforge/gui/tabs/editor.py:344
+msgid "Zasób jest zbyt duży do bezpiecznej edycji."
+msgstr ""
+
+#: src/epubforge/gui/tabs/editor.py:365
+#, python-brace-format
+msgid ""
+"{message}\n"
+"\n"
+"Zasób: {name}\n"
+"Rozmiar: {size} B\n"
+"Limit: {limit} B"
+msgstr ""
+
+#: src/epubforge/gui/tabs/editor.py:383
 msgid "Plik zawiera znaki nie-UTF-8 — edycja zablokowana."
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:331
+#: src/epubforge/gui/tabs/editor.py:407
 msgid "Tryb: edycja"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:331
+#: src/epubforge/gui/tabs/editor.py:407
 msgid "Tryb: tylko podgląd"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:333
+#: src/epubforge/gui/tabs/editor.py:409
 msgid "● Edycja"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:336
+#: src/epubforge/gui/tabs/editor.py:412
 msgid "● Tylko podgląd"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:376
+#: src/epubforge/gui/tabs/editor.py:454
 msgid "Niepoprawny XML"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:377
+#: src/epubforge/gui/tabs/editor.py:455
 #, python-brace-format
 msgid ""
 "Plik nie jest poprawnym XML:\n"
@@ -2296,28 +2453,28 @@ msgid ""
 "Zapisać mimo to?"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:391
+#: src/epubforge/gui/tabs/editor.py:471
 #, python-brace-format
 msgid ""
 "Nie udało się zapisać EPUB:\n"
 "{e}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:405
+#: src/epubforge/gui/tabs/editor.py:485
 #, python-brace-format
 msgid "Plik „{name}” ma niezapisane zmiany."
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:421
+#: src/epubforge/gui/tabs/editor.py:501
 msgid "EPUB ma niezapisane zmiany. Zapisać przed zamknięciem?"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:458
-#: src/epubforge/gui/tabs/editor_layout.py:115
+#: src/epubforge/gui/tabs/editor.py:545
+#: src/epubforge/gui/tabs/editor_layout.py:121
 msgid "Nie otwarto pliku"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:498
+#: src/epubforge/gui/tabs/editor.py:589
 #, python-brace-format
 msgid ""
 "{name}\n"
@@ -2326,156 +2483,156 @@ msgid ""
 "Rozmiar: {size} B"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor.py:499
+#: src/epubforge/gui/tabs/editor.py:590
 msgid "nieznany"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:108
+#: src/epubforge/gui/tabs/editor_layout.py:114
 msgid "Otwórz EPUB…"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:110
+#: src/epubforge/gui/tabs/editor_layout.py:116
 msgid "Otwórz plik EPUB do bezpiecznego podglądu i edycji jego zawartości"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:116
+#: src/epubforge/gui/tabs/editor_layout.py:122
 msgid "Ścieżka aktualnie otwartego pliku EPUB"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:121
-#: src/epubforge/gui/tabs/editor_layout.py:169
-#: src/epubforge/gui/tabs/validator.py:155
-#: src/epubforge/gui/tabs/validator.py:260
-#: src/epubforge/gui/tabs/validator.py:280
-#: src/epubforge/gui/widgets/html_preview.py:152
+#: src/epubforge/gui/tabs/editor_layout.py:127
+#: src/epubforge/gui/tabs/editor_layout.py:176
+#: src/epubforge/gui/tabs/validator.py:157
+#: src/epubforge/gui/tabs/validator.py:263
+#: src/epubforge/gui/tabs/validator.py:283
+#: src/epubforge/gui/widgets/html_preview.py:331
 msgid "Sigil"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:121
-#: src/epubforge/gui/tabs/editor_layout.py:169
-#: src/epubforge/gui/tabs/validator.py:155
-#: src/epubforge/gui/tabs/validator.py:260
-#: src/epubforge/gui/tabs/validator.py:280
-#: src/epubforge/gui/widgets/html_preview.py:153
+#: src/epubforge/gui/tabs/editor_layout.py:127
+#: src/epubforge/gui/tabs/editor_layout.py:176
+#: src/epubforge/gui/tabs/validator.py:157
+#: src/epubforge/gui/tabs/validator.py:263
+#: src/epubforge/gui/tabs/validator.py:283
+#: src/epubforge/gui/widgets/html_preview.py:332
 msgid "Calibre Editor"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:131
+#: src/epubforge/gui/tabs/editor_layout.py:137
 msgid "Włącz lub wyłącz edycję plików; startowo zawartość jest tylko do odczytu"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:138
+#: src/epubforge/gui/tabs/editor_layout.py:144
 msgid "Inspektor CSS"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:140
+#: src/epubforge/gui/tabs/editor_layout.py:146
 msgid ""
 "Pokaż lub ukryj analizę arkusza CSS albo kaskady elementu w dokładnym "
 "podglądzie"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:149
+#: src/epubforge/gui/tabs/editor_layout.py:155
 msgid "Resetuj układ"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:153
+#: src/epubforge/gui/tabs/editor_layout.py:159
 msgid "Przywróć podstawowy układ paneli po dodatkowym potwierdzeniu"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:158
+#: src/epubforge/gui/tabs/editor_layout.py:164
 msgid "Zapisz EPUB"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:160
+#: src/epubforge/gui/tabs/editor_layout.py:166
 msgid "Zapisz zmiany całej publikacji na dysku i utwórz kopię .bak"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:174
-#: src/epubforge/gui/tabs/editor_preview.py:482
+#: src/epubforge/gui/tabs/editor_layout.py:183
+#: src/epubforge/gui/tabs/editor_preview.py:484
 #: src/epubforge/gui/tabs/metadata.py:381
 #: src/epubforge/gui/tabs/metadata.py:402
-#: src/epubforge/gui/tabs/validator.py:267
-#: src/epubforge/gui/tabs/validator.py:288
-#: src/epubforge/gui/widgets/html_preview.py:172
+#: src/epubforge/gui/tabs/validator.py:270
+#: src/epubforge/gui/tabs/validator.py:291
+#: src/epubforge/gui/widgets/html_preview.py:348
 #, python-brace-format
 msgid "Nie wykryto {tool}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:176
-#: src/epubforge/gui/tabs/editor_preview.py:477
+#: src/epubforge/gui/tabs/editor_layout.py:185
+#: src/epubforge/gui/tabs/editor_preview.py:479
 msgid "Najpierw otwórz EPUB"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:180
+#: src/epubforge/gui/tabs/editor_layout.py:189
 #, python-brace-format
 msgid ""
 "Otwórz cały aktualny EPUB w {tool}. Program zobaczy wersję zapisaną na "
 "dysku, bez niezapisanych zmian Edytora. Wykryta ścieżka: {path}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:206
+#: src/epubforge/gui/tabs/editor_layout.py:215
 msgid "Reset układu edytora"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_layout.py:208
+#: src/epubforge/gui/tabs/editor_layout.py:217
 msgid ""
 "Przywrócić podstawowy układ paneli? Zostaną zamknięte dodatkowe panele, "
 "ale treść EPUB-a i niezapisane zmiany pozostaną bez zmian."
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:176
-#: src/epubforge/gui/tabs/validator.py:183
+#: src/epubforge/gui/tabs/editor_preview.py:177
+#: src/epubforge/gui/tabs/validator.py:186
 msgid "Kod"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:177
+#: src/epubforge/gui/tabs/editor_preview.py:178
 msgid "Pokaż kod źródłowy bieżącego dokumentu HTML"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:181
+#: src/epubforge/gui/tabs/editor_preview.py:182
 msgid "Podgląd"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:183
+#: src/epubforge/gui/tabs/editor_preview.py:184
 msgid "Przybliżony podgląd HTML (silnik Qt)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:191
+#: src/epubforge/gui/tabs/editor_preview.py:192
 msgid "Podział"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:193
+#: src/epubforge/gui/tabs/editor_preview.py:194
 msgid "Widok dzielony: Kod obok Podglądu"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:244
+#: src/epubforge/gui/tabs/editor_preview.py:245
 msgid "Pokaż lub ukryj listę reguł i edycję bieżącego arkusza CSS"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:246
+#: src/epubforge/gui/tabs/editor_preview.py:247
 msgid "Pokaż lub ukryj rzeczywistą kaskadę zaznaczonego elementu HTML"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:248
+#: src/epubforge/gui/tabs/editor_preview.py:249
 msgid "Inspektor elementu HTML wymaga dokładnego podglądu WebEngine"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:250
+#: src/epubforge/gui/tabs/editor_preview.py:251
 msgid "Inspektor jest dostępny dla arkuszy CSS oraz HTML w trybie dokładnym"
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:339
+#: src/epubforge/gui/tabs/editor_preview.py:341
 msgid "Brak arkusza CSS, do którego można dodać regułę."
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:424
+#: src/epubforge/gui/tabs/editor_preview.py:426
 #, python-brace-format
 msgid "Element {label}; przybliżona pozycja w kodzie: linia {line}."
 msgstr ""
 
-#: src/epubforge/gui/tabs/editor_preview.py:485
+#: src/epubforge/gui/tabs/editor_preview.py:487
 #: src/epubforge/gui/tabs/metadata.py:384
-#: src/epubforge/gui/tabs/validator.py:290
+#: src/epubforge/gui/tabs/validator.py:293
 #, python-brace-format
 msgid "Nie udało się uruchomić {tool}: {error}"
 msgstr ""
@@ -2490,9 +2647,9 @@ msgid "Receptura"
 msgstr ""
 
 #: src/epubforge/gui/tabs/fixer.py:108 src/epubforge/gui/tabs/fixer.py:253
-#: src/epubforge/gui/tabs/kfx.py:101 src/epubforge/gui/tabs/metadata.py:109
+#: src/epubforge/gui/tabs/kfx.py:116 src/epubforge/gui/tabs/metadata.py:109
 #: src/epubforge/gui/tabs/stats.py:82 src/epubforge/gui/tabs/toc.py:120
-#: src/epubforge/gui/tabs/validator.py:97
+#: src/epubforge/gui/tabs/validator.py:98
 msgid "Pliki EPUB"
 msgstr ""
 
@@ -2505,7 +2662,7 @@ msgstr ""
 msgid "Uruchom recepturę ({current}/{total})"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:240 src/epubforge/gui/tabs/kfx.py:273
+#: src/epubforge/gui/tabs/fixer.py:240 src/epubforge/gui/tabs/kfx.py:231
 msgid "Dodaj pliki EPUB"
 msgstr ""
 
@@ -2613,7 +2770,7 @@ msgid "Szerokość marginesu strony w pikselach (0-120)"
 msgstr ""
 
 #: src/epubforge/gui/tabs/fixer.py:392
-#: src/epubforge/gui/widgets/css_element_panel.py:126
+#: src/epubforge/gui/widgets/css_element_panel.py:114
 msgid "Typografia"
 msgstr ""
 
@@ -2876,203 +3033,261 @@ msgstr ""
 msgid "Uruchomiono podgląd: {name}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:901
+#: src/epubforge/gui/tabs/fixer.py:905
 msgid "Typografia..."
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:904
+#: src/epubforge/gui/tabs/fixer.py:908
 msgid "Hyphenation..."
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:906
+#: src/epubforge/gui/tabs/fixer.py:910
 msgid "CSS Fixer..."
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:909
+#: src/epubforge/gui/tabs/fixer.py:913
 msgid "Obrazy..."
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:912
+#: src/epubforge/gui/tabs/fixer.py:916
 msgid "Subsetting fontów..."
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:916
+#: src/epubforge/gui/tabs/fixer.py:920
 #, python-brace-format
 msgid "Preset CSS: {name}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:923 src/epubforge/gui/tabs/fixer.py:956
-#: src/epubforge/gui/tabs/fixer.py:986
+#: src/epubforge/gui/tabs/fixer.py:927 src/epubforge/gui/tabs/fixer.py:960
+#: src/epubforge/gui/tabs/fixer.py:990
 #, python-brace-format
 msgid "OK: {path}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:945
+#: src/epubforge/gui/tabs/fixer.py:949
 msgid "Już EPUB 3 — pominięto."
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:994
+#: src/epubforge/gui/tabs/fixer.py:998
 msgid "Obrazy: bez zmian"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:996
+#: src/epubforge/gui/tabs/fixer.py:1000
 #, python-brace-format
 msgid "Obrazy: zaoszczędzono {mb:.2f} MB (-{pct}%) w {count} plikach"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1006
+#: src/epubforge/gui/tabs/fixer.py:1010
 msgid "Fonty: bez zmian"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1008
+#: src/epubforge/gui/tabs/fixer.py:1012
 #, python-brace-format
 msgid "Fonty: zaoszczędzono {kb:.1f} KB (-{pct}%) w {count} plikach"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1016
+#: src/epubforge/gui/tabs/fixer.py:1020
 msgid "Typografia: bez zmian"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1021
+#: src/epubforge/gui/tabs/fixer.py:1025
 msgid "sieroty"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1022
+#: src/epubforge/gui/tabs/fixer.py:1026
 msgid "liczby/jednostki"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1027
+#: src/epubforge/gui/tabs/fixer.py:1031
 #, python-brace-format
 msgid "Typografia: {total} podmian ({detail})"
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1035
+#: src/epubforge/gui/tabs/fixer.py:1039
 msgid "Usuwa istniejące arkusze CSS z EPUB i wstawia tylko wybrany preset."
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1036
+#: src/epubforge/gui/tabs/fixer.py:1040
 msgid "Dodaje preset obok istniejących arkuszy (nadpisuje je kaskadą CSS)."
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1043
+#: src/epubforge/gui/tabs/fixer.py:1047
 msgid ""
 "Wstrzykuje regułę CSS 'hyphens: auto' — czysty tekst, ale słabo wspierane"
 " na Kindle."
 msgstr ""
 
-#: src/epubforge/gui/tabs/fixer.py:1046
+#: src/epubforge/gui/tabs/fixer.py:1050
 msgid ""
 "Wstawia miękkie myślniki (\\u00ad) w tekście. Działa na KAŻDYM czytniku "
 "(też starym Kindle), ALE psuje słownik i wyszukiwarkę na czytniku."
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:124
+#: src/epubforge/gui/tabs/kfx.py:139
 msgid "Format docelowy"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:149
-msgid "Silnik KFX"
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:152
-msgid "Calibre + wtyczka KFX"
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:153
-msgid "Zalecany silnik KFX — Calibre z wtyczką KFX Output"
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:158 src/epubforge/gui/tabs/kfx.py:190
-msgid "ZALECANE"
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:163
-msgid ""
-"Eksperymentalny silnik KFX — wrażliwy na nieidealny EPUB. Preferuj "
-"Calibre + wtyczkę KFX Output."
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:171
-msgid "EKSPERYMENTALNE - wrażliwe na formatowanie"
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:181
-msgid "Silnik MOBI/AZW3"
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:185
-msgid "Zalecany silnik MOBI/AZW3 — nowoczesny i aktywnie rozwijany"
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:195
-msgid ""
-"Wycofany przez Amazon (utknął na 2.9). Działa do MOBI, ale zalecany jest "
-"Calibre ebook-convert."
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:202
-msgid "WYCOFANY - opcjonalny"
-msgstr ""
-
-#: src/epubforge/gui/tabs/kfx.py:219
+#: src/epubforge/gui/tabs/kfx.py:177
 msgid "Opcje"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:222
+#: src/epubforge/gui/tabs/kfx.py:180
 msgid "Napraw EPUB przed konwersją"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:225
+#: src/epubforge/gui/tabs/kfx.py:183
 msgid "Przed eksportem uruchamia podstawową naprawę CSS (zalecane)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:238
+#: src/epubforge/gui/tabs/kfx.py:196
 msgid "Folder na pliki wynikowe; puste = zapis obok pliku źródłowego"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:254
+#: src/epubforge/gui/tabs/kfx.py:212
 msgid "Przerywa trwający eksport (kończy proces silnika)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:261
+#: src/epubforge/gui/tabs/kfx.py:219
 msgid ""
 "Eksportuje wybrane pliki EPUB do wybranego formatu Kindle "
 "(KFX/MOBI/AZW3). Puste pole folderu = zapis obok źródła."
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:298
+#: src/epubforge/gui/tabs/kfx.py:257
 #, python-brace-format
 msgid "Konwertuj do {format}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:305
+#: src/epubforge/gui/tabs/kfx.py:264
 #, python-brace-format
 msgid "Wybrano {n} plik EPUB"
 msgid_plural "Wybrano {n} plików EPUB"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/epubforge/gui/tabs/kfx.py:352
+#: src/epubforge/gui/tabs/kfx.py:327
 msgid "Brak plików EPUB do konwersji"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:362
+#: src/epubforge/gui/tabs/kfx.py:337
 msgid "Konwersja trwa..."
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:502
+#: src/epubforge/gui/tabs/kfx.py:427
+#, python-brace-format
+msgid "BŁĄD wspólnej zależności [{cause}]: {error}"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx.py:431
+#, python-brace-format
+msgid "Przerwano wsad — pominięto plików: {n}"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:57
+msgid "Silnik KFX"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:61
+msgid "Calibre + wtyczka KFX"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:62
+#: src/epubforge/gui/tabs/kfx_engines.py:87
+msgid "ZALECANE"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:63
+msgid "Zalecany silnik KFX — Calibre z wtyczką KFX Output"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:68
+msgid "EKSPERYMENTALNE - wrażliwe na formatowanie"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:70
+msgid ""
+"Eksperymentalny silnik KFX — wrażliwy na nieidealny EPUB. Preferuj "
+"Calibre + wtyczkę KFX Output."
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:82
+msgid "Silnik MOBI/AZW3"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:88
+msgid "Zalecany silnik MOBI/AZW3 — nowoczesny i aktywnie rozwijany"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:93
+msgid "WYCOFANY - opcjonalny"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_engines.py:95
+msgid ""
+"Wycofany przez Amazon (utknął na 2.9). Działa do MOBI, ale zalecany jest "
+"Calibre ebook-convert."
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:28
+msgid "Profil KFX"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:30
+msgid "Standardowy"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:31
+msgid "Dotychczasowy eksport: wybrany silnik KFX bez dodatkowych kroków"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:34
+msgid "kindle-pl-kfx — polska książka (calibre-debug + KFX Output)"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:37
+msgid ""
+"Tymczasowa kopia EPUB-a: dzielenie wyrazów Pyphen, lang=en dla Kindle, "
+"potem calibre-debug -r \"KFX Output\". Źródło nie jest modyfikowane."
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:56
+msgid "Dziel wyrazy (Pyphen) i zastosuj obejście językowe Kindle"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:61
+msgid ""
+"Miękkie łączniki + lang=en na body; obce fragmenty zachowują język, "
+"dc:language w OPF pozostaje polski. Wyłączenie pomija obejście."
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:65
+msgid "Usuń serie niewidocznych znaków (3 i więcej)"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:66
+msgid "Napraw spacje w nazwach zasobów"
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_profile.py:69
+msgid ""
+"Kindle Previewer jest wymagany przez wtyczkę KFX Output, ale jego "
+"dostępność potwierdza dopiero eksport. Brak wspólnej zależności przerywa "
+"wsad."
+msgstr ""
+
+#: src/epubforge/gui/tabs/kfx_texts.py:11
 msgid "MOBI — starszy, uniwersalny format Kindle"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:504
+#: src/epubforge/gui/tabs/kfx_texts.py:13
 msgid "AZW3 — format Kindle KF8 (Calibre)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:505
+#: src/epubforge/gui/tabs/kfx_texts.py:14
 msgid "KFX — nowoczesny format Kindle (Calibre + wtyczka KFX Output)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:511
+#: src/epubforge/gui/tabs/kfx_texts.py:20
 msgid ""
 "Kindle Previewer 3 jest eksperymentalny i bardziej wrażliwy na błędy "
 "EPUB. Przed konwersją usuń niestandardowe fonty, uprość CSS, unikaj "
@@ -3080,7 +3295,7 @@ msgid ""
 "się nie powiedzie, wróć do silnika Calibre + wtyczka KFX Output."
 msgstr ""
 
-#: src/epubforge/gui/tabs/kfx.py:521
+#: src/epubforge/gui/tabs/kfx_texts.py:30
 msgid ""
 "kindlegen jest oficjalnie wycofany przez Amazon (utknął na wersji 2.9) i "
 "nie jest już rozwijany. Nadal tworzy poprawne pliki MOBI, ale zalecanym, "
@@ -3325,7 +3540,7 @@ msgstr ""
 msgid "Otwarto raport w przeglądarce"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:74 src/epubforge/gui/tabs/toc.py:391
+#: src/epubforge/gui/tabs/toc.py:74 src/epubforge/gui/tabs/toc.py:441
 msgid "Cel"
 msgstr ""
 
@@ -3398,163 +3613,167 @@ msgstr ""
 msgid "Nie udało się otworzyć: {error}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:216
+#: src/epubforge/gui/tabs/toc.py:222
 #, python-brace-format
 msgid "Wczytano spis ({source}): {count}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:318
+#: src/epubforge/gui/tabs/toc.py:335
 msgid "Nowa pozycja"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:347
+#: src/epubforge/gui/tabs/toc.py:380
 msgid "Zastąpić bieżący spis treści wygenerowanym?"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:352
+#: src/epubforge/gui/tabs/toc.py:390
 #, python-brace-format
 msgid "Wygenerowano spis: {count}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:360
+#: src/epubforge/gui/tabs/toc.py:402
 msgid "Spis treści jest poprawny."
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:367
+#: src/epubforge/gui/tabs/toc.py:414
 #, python-brace-format
 msgid "Usunięto {n} wpisów."
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:377
+#: src/epubforge/gui/tabs/toc.py:427
 #: src/epubforge/gui/tabs/validator_reports.py:61
 #, python-brace-format
 msgid "Nie udało się zapisać: {error}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:381
+#: src/epubforge/gui/tabs/toc.py:431
 msgid "Zapisano spis treści do EPUB."
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:387
+#: src/epubforge/gui/tabs/toc.py:437
 msgid "Problemy spisu treści"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:389
+#: src/epubforge/gui/tabs/toc.py:439
 msgid "Znalezione martwe wpisy zostaną usunięte:"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:391
+#: src/epubforge/gui/tabs/toc.py:441
 msgid "Powód"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:411
+#: src/epubforge/gui/tabs/toc.py:461
 #, python-brace-format
 msgid "{n} pozycja"
 msgid_plural "{n} pozycji"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/epubforge/gui/tabs/toc.py:448
+#: src/epubforge/gui/tabs/toc.py:466
+msgid "Spis treści jest zbyt duży lub zbyt głęboki do bezpiecznego przetworzenia."
+msgstr ""
+
+#: src/epubforge/gui/tabs/toc.py:504
 msgid "Potwierdzenie"
 msgstr ""
 
-#: src/epubforge/gui/tabs/toc.py:458
+#: src/epubforge/gui/tabs/toc.py:514
 msgid "Spis treści ma niezapisane zmiany. Porzucić je?"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:120
+#: src/epubforge/gui/tabs/validator.py:121
 msgid "Dodaj pliki EPUB i kliknij „Sprawdź zaznaczony”."
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:131
+#: src/epubforge/gui/tabs/validator.py:133
 msgid "Sprawdź zaznaczony"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:132
+#: src/epubforge/gui/tabs/validator.py:134
 msgid "Uruchom EpubCheck na zaznaczonym pliku"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:135
+#: src/epubforge/gui/tabs/validator.py:137
 msgid "Sprawdź dostępność (Ace)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:139
+#: src/epubforge/gui/tabs/validator.py:141
 msgid "Przerywa trwającą walidację (kończy proces Javy)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:149
+#: src/epubforge/gui/tabs/validator.py:151
 msgid "Eksport…"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:150
+#: src/epubforge/gui/tabs/validator.py:152
 msgid "Zapisz raport jako JSON lub HTML"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:164
+#: src/epubforge/gui/tabs/validator.py:167
 msgid "Pokaż:"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:165
+#: src/epubforge/gui/tabs/validator.py:168
 msgid "Błędy"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:166
+#: src/epubforge/gui/tabs/validator.py:169
 msgid "Ostrzeżenia"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:167
+#: src/epubforge/gui/tabs/validator.py:170
 msgid "Informacje"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:183
+#: src/epubforge/gui/tabs/validator.py:186
 msgid "Poziom"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:183
+#: src/epubforge/gui/tabs/validator.py:186
 msgid "Plik:linia"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:183
+#: src/epubforge/gui/tabs/validator.py:186
 msgid "Komunikat"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:200
+#: src/epubforge/gui/tabs/validator.py:203
 msgid "Wskaż java.exe…"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:203
+#: src/epubforge/gui/tabs/validator.py:206
 msgid "Wskaż epubcheck.jar…"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:243
+#: src/epubforge/gui/tabs/validator.py:246
 msgid "Uruchom audyt dostępności DAISY Ace na zaznaczonym pliku"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:245
+#: src/epubforge/gui/tabs/validator.py:248
 msgid "Zainstaluj DAISY Ace (Node.js): npm install -g @daisy/ace"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:265
+#: src/epubforge/gui/tabs/validator.py:268
 msgid "Poczekaj na zakończenie walidacji przed otwarciem EPUB-a."
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:269
-#: src/epubforge/gui/tabs/validator.py:283
+#: src/epubforge/gui/tabs/validator.py:272
+#: src/epubforge/gui/tabs/validator.py:286
 msgid "Najpierw zaznacz plik EPUB"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:273
+#: src/epubforge/gui/tabs/validator.py:276
 #, python-brace-format
 msgid ""
 "Otwórz cały aktualny EPUB w {tool}. Program zobaczy wersję zapisaną na "
 "dysku. Wykryta ścieżka: {path}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:300
+#: src/epubforge/gui/tabs/validator.py:303
 msgid "Java (Temurin JRE 17+)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:304
+#: src/epubforge/gui/tabs/validator.py:307
 #, python-brace-format
 msgid ""
 "<b>Walidacja wymaga dodatkowych narzędzi.</b><br>Brakuje: "
@@ -3564,59 +3783,59 @@ msgid ""
 " Rozpakuj i wskaż <code>epubcheck.jar</code> przyciskiem poniżej."
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:312
+#: src/epubforge/gui/tabs/validator.py:315
 msgid "Wskaż epubcheck.jar"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:312
+#: src/epubforge/gui/tabs/validator.py:315
 msgid "Plik JAR (*.jar)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:318
+#: src/epubforge/gui/tabs/validator.py:321
 msgid "Wskaż java.exe"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:318
+#: src/epubforge/gui/tabs/validator.py:321
 msgid "Plik wykonywalny Java (java*)"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:354
+#: src/epubforge/gui/tabs/validator.py:357
 #, python-brace-format
 msgid "Walidacja: {name}…"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:372
+#: src/epubforge/gui/tabs/validator.py:375
 #, python-brace-format
 msgid "Audyt dostępności: {name}…"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:403
+#: src/epubforge/gui/tabs/validator.py:406
 msgid "POPRAWNY"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:403
+#: src/epubforge/gui/tabs/validator.py:406
 msgid "NIEPOPRAWNY"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:405
+#: src/epubforge/gui/tabs/validator.py:408
 #, python-brace-format
 msgid "Zakończono w {sec:.1f}s — {verdict}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:420
+#: src/epubforge/gui/tabs/validator.py:423
 msgid "DOSTĘPNY"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:420
+#: src/epubforge/gui/tabs/validator.py:423
 msgid "NIEDOSTĘPNY"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:422
+#: src/epubforge/gui/tabs/validator.py:425
 #, python-brace-format
 msgid "Audyt zakończono w {sec:.1f}s — {verdict}"
 msgstr ""
 
-#: src/epubforge/gui/tabs/validator.py:439
+#: src/epubforge/gui/tabs/validator.py:442
 #, python-brace-format
 msgid "Walidacja nieudana: {error}"
 msgstr ""
@@ -3761,7 +3980,7 @@ msgid "Wiersz {line}, kolumna {col}"
 msgstr ""
 
 #: src/epubforge/gui/widgets/code_editor.py:165
-#: src/epubforge/gui/widgets/search_panel.py:80
+#: src/epubforge/gui/widgets/search_panel.py:96
 msgid "Szukaj…"
 msgstr ""
 
@@ -3785,446 +4004,503 @@ msgstr ""
 msgid "Przejdź do następnego trafienia (F3)"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_format.py:29
+#: src/epubforge/gui/widgets/css_element_format.py:76
 #, python-brace-format
 msgid ""
 "Box: margin {margin} · border {border} · padding {padding} · content "
 "{content}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_format.py:41
+#: src/epubforge/gui/widgets/css_element_format.py:88
 #, python-brace-format
 msgid ""
 "Font: {used} · computed {computed} · osadzony {embedded} ({status}) · "
 "fallback {fallback}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_format.py:45
+#: src/epubforge/gui/widgets/css_element_format.py:92
 msgid "tak"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_format.py:45
+#: src/epubforge/gui/widgets/css_element_format.py:92
 msgid "nie"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_format.py:54
+#: src/epubforge/gui/widgets/css_element_format.py:101
 msgid "zwycięska"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_format.py:55
+#: src/epubforge/gui/widgets/css_element_format.py:102
 msgid "częściowo nadpisana"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_format.py:56
+#: src/epubforge/gui/widgets/css_element_format.py:103
 msgid "przegrana"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_format.py:57
-#: src/epubforge/gui/widgets/css_element_panel.py:313
+#: src/epubforge/gui/widgets/css_element_format.py:104
+#: src/epubforge/gui/widgets/css_element_panel.py:356
 msgid "nieaktywna"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_format.py:63
+#: src/epubforge/gui/widgets/css_element_format.py:110
 msgid "wygrywa"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:120
+#: src/epubforge/gui/widgets/css_element_panel.py:108
 msgid "Szukaj właściwości…"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:121
+#: src/epubforge/gui/widgets/css_element_panel.py:109
 msgid "Filtruj deklaracje po nazwie właściwości"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:127
+#: src/epubforge/gui/widgets/css_element_panel.py:115
 msgid "Layout"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:128
+#: src/epubforge/gui/widgets/css_element_panel.py:116
 msgid "Kolory"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:129
+#: src/epubforge/gui/widgets/css_element_panel.py:117
 msgid "Box model"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:130
+#: src/epubforge/gui/widgets/css_element_panel.py:118
 msgid "Nadpisane"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:133
+#: src/epubforge/gui/widgets/css_element_panel.py:121
 #, python-brace-format
 msgid "Włącz filtr: {name}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:147
+#: src/epubforge/gui/widgets/css_element_panel.py:135
 msgid "Właściwość / reguła"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:147
+#: src/epubforge/gui/widgets/css_element_panel.py:135
 msgid "Zadeklarowana"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:147
+#: src/epubforge/gui/widgets/css_element_panel.py:135
 msgid "Computed"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:147
+#: src/epubforge/gui/widgets/css_element_panel.py:135
 msgid "Stan"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:147
+#: src/epubforge/gui/widgets/css_element_panel.py:135
 msgid "Źródło"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:150
+#: src/epubforge/gui/widgets/css_element_panel.py:138
 msgid ""
 "Dopasowane, inline, dziedziczone i nieaktywne deklaracje rzeczywistego "
 "elementu"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:157
+#: src/epubforge/gui/widgets/css_element_panel.py:142
+#: src/epubforge/gui/widgets/css_inspector.py:178
+#: src/epubforge/gui/widgets/search_panel.py:160
+msgid "Pokaż więcej"
+msgstr ""
+
+#: src/epubforge/gui/widgets/css_element_panel.py:143
+msgid "Pokaż kolejną stronę dopasowanych deklaracji"
+msgstr ""
+
+#: src/epubforge/gui/widgets/css_element_panel.py:148
 msgid "Źródło wybranej reguły; poprawna edycja najpierw trafia do warstwy preview"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:165
+#: src/epubforge/gui/widgets/css_element_panel.py:157
 msgid "Zakres tymczasowej warstwy CSS"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:166
+#: src/epubforge/gui/widgets/css_element_panel.py:158
 msgid "Bieżący element"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:167
+#: src/epubforge/gui/widgets/css_element_panel.py:159
 msgid "Wszystkie dopasowania"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:168
+#: src/epubforge/gui/widgets/css_element_panel.py:160
 msgid "Reprezentatywne rozdziały — później"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:181
+#: src/epubforge/gui/widgets/css_element_panel.py:173
 msgid "Przejdź do reguły"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:182
+#: src/epubforge/gui/widgets/css_element_panel.py:174
 msgid "Otwórz właściwy arkusz i zaznacz dokładny span tej reguły"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:186
+#: src/epubforge/gui/widgets/css_element_panel.py:178
 msgid "Pokaż źródło elementu"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:187
+#: src/epubforge/gui/widgets/css_element_panel.py:179
 msgid "Otwórz dokument HTML i przejdź do przybliżonej linii elementu"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:191
+#: src/epubforge/gui/widgets/css_element_panel.py:183
 msgid "Utwórz regułę dla elementu"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:192
+#: src/epubforge/gui/widgets/css_element_panel.py:184
 msgid "Dodaj nową regułę dla id, tagu i klas zaznaczonego elementu"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:196
+#: src/epubforge/gui/widgets/css_element_panel.py:188
 msgid "Kopiuj selektor"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:197
+#: src/epubforge/gui/widgets/css_element_panel.py:189
 msgid "Skopiuj selektor wybranej reguły lub elementu do schowka"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:201
+#: src/epubforge/gui/widgets/css_element_panel.py:193
 msgid "Podświetl wszystkie dopasowania"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:202
+#: src/epubforge/gui/widgets/css_element_panel.py:194
 msgid "Wyróżnij w dokładnym podglądzie wszystkie elementy pasujące do selektora"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:206
+#: src/epubforge/gui/widgets/css_element_panel.py:198
 msgid "Zastosuj"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:207
+#: src/epubforge/gui/widgets/css_element_panel.py:199
 msgid "Po kontroli revision zapisz regułę do źródła jako jedną operację Undo"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:240
+#: src/epubforge/gui/widgets/css_element_panel.py:232
 msgid "Wybierz element w dokładnym podglądzie."
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:248
+#: src/epubforge/gui/widgets/css_element_panel.py:240
 #, python-brace-format
 msgid "DOM: {path}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:252
+#: src/epubforge/gui/widgets/css_element_panel.py:244
 #, python-brace-format
 msgid ""
 "Element: {tag}  id={id}  klasy={classes}\n"
 "{text}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:265
+#: src/epubforge/gui/widgets/css_element_panel.py:257
 #, python-brace-format
 msgid "Nadpisania czytnika: {items}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:272
+#: src/epubforge/gui/widgets/css_element_panel.py:264
 #, python-brace-format
 msgid "Ograniczenia: {items}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:285
+#: src/epubforge/gui/widgets/css_element_panel.py:277
 #, python-brace-format
 msgid ""
 "Preview: {count} dopasowań. Uwaga: warstwa na końcu dokumentu może mieć "
 "inną kolejność niż źródło."
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:290
+#: src/epubforge/gui/widgets/css_element_panel.py:282
 #, python-brace-format
 msgid "Błąd preview: {error} — zachowano ostatnią poprawną warstwę."
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:308
+#: src/epubforge/gui/widgets/css_element_panel.py:351
 msgid "inline"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:313
+#: src/epubforge/gui/widgets/css_element_panel.py:356
 msgid "aktywna"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:340
+#: src/epubforge/gui/widgets/css_element_panel.py:373
 msgid "Właściwości dziedziczone"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:340
-#: src/epubforge/gui/widgets/css_element_panel.py:350
+#: src/epubforge/gui/widgets/css_element_panel.py:373
+#: src/epubforge/gui/widgets/css_element_panel.py:383
 msgid "dziedziczona"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:388
+#: src/epubforge/gui/widgets/css_element_panel.py:401
 msgid "/* Reguła tylko do odczytu: brak wiarygodnego spanu źródła. */"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:401
+#: src/epubforge/gui/widgets/css_element_panel.py:414
 msgid "Błąd CSS — zachowano ostatnią poprawną warstwę."
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:416
+#: src/epubforge/gui/widgets/css_element_panel.py:429
 msgid "Konflikt revision: źródło zmieniło się. Niczego nie nadpisano."
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:423
+#: src/epubforge/gui/widgets/css_element_panel.py:436
 msgid "Zastosowano jako jedną operację Undo."
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_element_panel.py:426
+#: src/epubforge/gui/widgets/css_element_panel.py:439
 msgid "Nie zastosowano zmiany. Sprawdź tryb edycji i aktualność źródła."
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:124
+#: src/epubforge/gui/widgets/css_inspector.py:146
 msgid "Tryb inspektora: arkusz źródłowy albo rzeczywisty element DOM"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:138
+#: src/epubforge/gui/widgets/css_inspector.py:160
 msgid "Selektor"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:138
+#: src/epubforge/gui/widgets/css_inspector.py:160
 msgid "Deklaracje"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:138
+#: src/epubforge/gui/widgets/css_inspector.py:160
 msgid "@media"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:140
+#: src/epubforge/gui/widgets/css_inspector.py:162
 msgid "Reguły bieżącego arkusza wraz z deklaracjami i kontekstem @media"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:147
+#: src/epubforge/gui/widgets/css_inspector.py:169
 msgid "Kod wybranej reguły CSS; zmiany pozostają lokalne do Zastosuj"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:157
+#: src/epubforge/gui/widgets/css_inspector.py:179
+msgid "Pokaż kolejną stronę reguł z pamięci"
+msgstr ""
+
+#: src/epubforge/gui/widgets/css_inspector.py:187
 msgid "Zastosuj do arkusza"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:159
+#: src/epubforge/gui/widgets/css_inspector.py:189
 msgid "Zapisz poprawną regułę do jej dokładnego spanu jako jedną operację Undo"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:162
+#: src/epubforge/gui/widgets/css_inspector.py:192
 msgid "Przywróć"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:163
+#: src/epubforge/gui/widgets/css_inspector.py:193
 msgid "Odrzuć edycję reguły i wczytaj ją ponownie ze źródła"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:171
+#: src/epubforge/gui/widgets/css_inspector.py:201
 msgid "Arkusz"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:186
+#: src/epubforge/gui/widgets/css_inspector.py:216
 msgid "Przewiń zakładki inspektora w lewo"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:188
+#: src/epubforge/gui/widgets/css_inspector.py:218
 msgid "Przewiń zakładki inspektora w prawo"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:197
+#: src/epubforge/gui/widgets/css_inspector.py:227
 msgid "Przybliżony podgląd wybranej reguły na neutralnej karcie"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:210
+#: src/epubforge/gui/widgets/css_inspector.py:240
 msgid "Podgląd przybliżony — czytnik może różnić się w szczegółach."
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:279
+#: src/epubforge/gui/widgets/css_inspector.py:260
+msgid ""
+"Arkusz CSS jest zbyt duży do bezpiecznej inspekcji. Plik pozostaje bez "
+"zmian."
+msgstr ""
+
+#: src/epubforge/gui/widgets/css_inspector.py:263
+msgid "Analizowanie arkusza CSS…"
+msgstr ""
+
+#: src/epubforge/gui/widgets/css_inspector.py:278
+msgid "Nie udało się bezpiecznie przeanalizować arkusza CSS."
+msgstr ""
+
+#: src/epubforge/gui/widgets/css_inspector.py:284
+msgid ""
+"Inspektor CSS ograniczył liczbę reguł lub deklaracji. Zawęź widok lub "
+"użyj filtra."
+msgstr ""
+
+#: src/epubforge/gui/widgets/css_inspector.py:356
 #, python-brace-format
 msgid "Błąd CSS: {msg}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:286
+#: src/epubforge/gui/widgets/css_inspector.py:363
 #, python-brace-format
 msgid "Nieobsługiwane w podglądzie: {items}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:302
+#: src/epubforge/gui/widgets/css_inspector.py:379
 msgid "Konflikt revision: źródło zmieniło się; niczego nie nadpisano."
 msgstr ""
 
-#: src/epubforge/gui/widgets/css_inspector.py:334
+#: src/epubforge/gui/widgets/css_inspector.py:411
 msgid "Ładowanie dokumentu do inspektora elementu…"
 msgstr ""
 
-#: src/epubforge/gui/widgets/html_preview.py:112
+#: src/epubforge/gui/widgets/html_preview.py:260
 #, python-brace-format
 msgid "[obraz: {name}]"
 msgstr ""
 
-#: src/epubforge/gui/widgets/html_preview.py:146
+#: src/epubforge/gui/widgets/html_preview.py:325
 msgid ""
 "Podgląd przybliżony (silnik Qt) — nie pokazuje pełnego CSS, fontów "
 "osadzonych ani układu czytnika. Pełny podgląd:"
 msgstr ""
 
-#: src/epubforge/gui/widgets/html_preview.py:170
+#: src/epubforge/gui/widgets/html_preview.py:346
 #, python-brace-format
 msgid "Otwórz bieżący plik w: {tool}"
 msgstr ""
 
-#: src/epubforge/gui/widgets/image_preview.py:28
+#: src/epubforge/gui/widgets/image_preview.py:29
 msgid "Brak podglądu"
 msgstr ""
 
-#: src/epubforge/gui/widgets/image_preview.py:42
+#: src/epubforge/gui/widgets/image_preview.py:52
+#: src/epubforge/gui/widgets/image_preview.py:57
 msgid "Nie udało się wczytać obrazu"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:81
+#: src/epubforge/gui/widgets/search_panel.py:97
 msgid "Fraza lub wyrażenie regularne do wyszukania"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:85
+#: src/epubforge/gui/widgets/search_panel.py:102
 msgid "Zamień na…"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:86
+#: src/epubforge/gui/widgets/search_panel.py:103
 msgid "Tekst podstawiany przez operację Zamień wszystkie"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:91
+#: src/epubforge/gui/widgets/search_panel.py:108
 msgid "Regex"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:92
+#: src/epubforge/gui/widgets/search_panel.py:109
 msgid "Traktuj frazę jako wyrażenie regularne"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:94
+#: src/epubforge/gui/widgets/search_panel.py:111
 msgid "Aa"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:95
+#: src/epubforge/gui/widgets/search_panel.py:112
 msgid "Rozróżniaj wielkość liter"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:97
+#: src/epubforge/gui/widgets/search_panel.py:114
 msgid "Całe słowa"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:98
+#: src/epubforge/gui/widgets/search_panel.py:115
 msgid "Dopasuj tylko całe słowa"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:102
+#: src/epubforge/gui/widgets/search_panel.py:119
 msgid "Bieżący plik"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:103
+#: src/epubforge/gui/widgets/search_panel.py:120
 msgid "Cały EPUB"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:104
+#: src/epubforge/gui/widgets/search_panel.py:121
 msgid "Ogranicz wyszukiwanie do aktualnie otwartego pliku"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:105
+#: src/epubforge/gui/widgets/search_panel.py:122
 msgid "Przeszukaj wszystkie tekstowe pliki publikacji"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:117
+#: src/epubforge/gui/widgets/search_panel.py:134
 msgid "Uruchom wyszukiwanie z wybranymi opcjami"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:120
+#: src/epubforge/gui/widgets/search_panel.py:137
 msgid "Zamień wszystkie"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:122
+#: src/epubforge/gui/widgets/search_panel.py:139
 msgid "Zastąp wszystkie trafienia w wybranym zakresie i pokaż podsumowanie"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:127
-msgid "Anuluj trwające wyszukiwanie całej publikacji"
+#: src/epubforge/gui/widgets/search_panel.py:144
+msgid "Anuluj wyszukiwanie"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:133
+#: src/epubforge/gui/widgets/search_panel.py:150
 msgid "Ukryj panel Szukaj/Zamień"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:184
+#: src/epubforge/gui/widgets/search_panel.py:161
+msgid "Pokaż kolejną stronę wyników z pamięci"
+msgstr ""
+
+#: src/epubforge/gui/widgets/search_panel.py:215
 msgid "Otwórz najpierw plik EPUB."
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:187
+#: src/epubforge/gui/widgets/search_panel.py:218
 msgid "Podaj frazę do wyszukania."
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:271
+#: src/epubforge/gui/widgets/search_panel.py:335
+#, python-brace-format
+msgid "Znaleziono co najmniej {n} trafień. Wyniki wyszukiwania ograniczono."
+msgstr ""
+
+#: src/epubforge/gui/widgets/search_panel.py:338
 #, python-brace-format
 msgid "Znaleziono {n} trafienie"
 msgid_plural "Znaleziono {n} trafień"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/epubforge/gui/widgets/search_panel.py:290
+#: src/epubforge/gui/widgets/search_panel.py:342
+#, python-brace-format
+msgid " · pokazano {shown}"
+msgstr ""
+
+#: src/epubforge/gui/widgets/search_panel.py:384
 msgid "Otwórz EPUB i podaj frazę."
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:316
+#: src/epubforge/gui/widgets/search_panel.py:393
+msgid "Zamieniam…"
+msgstr ""
+
+#: src/epubforge/gui/widgets/search_panel.py:431
+msgid "Zamieniono — dokończono zapis do bufora."
+msgstr ""
+
+#: src/epubforge/gui/widgets/search_panel.py:446
 #, python-brace-format
 msgid "Zamieniono {total} w {files} plikach"
 msgstr ""
 
-#: src/epubforge/gui/widgets/search_panel.py:318
+#: src/epubforge/gui/widgets/search_panel.py:448
 #, python-brace-format
 msgid " · pominięto {n}"
 msgstr ""
@@ -4290,97 +4566,3 @@ msgstr ""
 msgid "Raport EpubCheck ma nieoczekiwany format."
 msgstr ""
 
-#: src/epubforge/gui/preview/controller.py src/epubforge/gui/preview/snapshot_worker.py
-msgid "Dokument jest zbyt duży do bezpiecznego podglądu."
-msgstr ""
-
-#: src/epubforge/gui/preview/controller.py src/epubforge/gui/preview/snapshot_worker.py
-msgid "Arkusz CSS jest zbyt duży do bezpiecznego podglądu."
-msgstr ""
-
-#: src/epubforge/gui/tabs/editor.py src/epubforge/gui/widgets/image_preview.py
-#: src/epubforge/gui/preview/webengine_security.py
-msgid "Obraz jest zbyt duży do bezpiecznego podglądu."
-msgstr ""
-
-#: src/epubforge/gui/preview/webengine_security.py
-msgid "Nie udało się wczytać obrazu."
-msgstr ""
-
-#: src/epubforge/gui/tabs/editor.py
-msgid "Zasób jest zbyt duży do bezpiecznej edycji."
-msgstr ""
-
-#: src/epubforge/gui/tabs/editor.py
-#, python-brace-format
-msgid ""
-"{message}\n"
-"\n"
-"Zasób: {name}\n"
-"Rozmiar: {size} B\n"
-"Limit: {limit} B"
-msgstr ""
-"{message}\n"
-"\n"
-"\n"
-"\n"
-""
-
-#: src/epubforge/gui/preview/snapshot_worker.py
-#, python-brace-format
-msgid "Podgląd jest zbyt duży do bezpiecznego wygenerowania. Rozmiar: {current}; limit: {limit}."
-msgstr ""
-
-#: src/epubforge/gui/app.py
-msgid "Operacja w toku"
-msgstr ""
-
-#: src/epubforge/gui/app.py
-msgid "Poczekaj na zakończenie wyszukiwania lub zamiany."
-msgstr ""
-
-#: src/epubforge/gui/tabs/editor.py
-msgid "Poczekaj na zakończenie wyszukiwania lub je anuluj."
-msgstr ""
-
-#: src/epubforge/gui/widgets/search_panel.py
-msgid "Pokaż więcej"
-msgstr ""
-
-#: src/epubforge/gui/widgets/search_panel.py
-msgid "Pokaż kolejną stronę wyników z pamięci"
-msgstr ""
-
-#: src/epubforge/gui/widgets/search_panel.py
-#, python-brace-format
-msgid "Znaleziono co najmniej {n} trafień. Wyniki wyszukiwania ograniczono."
-msgstr ""
-
-#: src/epubforge/gui/widgets/search_panel.py
-#, python-brace-format
-msgid " · pokazano {shown}"
-msgstr ""
-
-#: src/epubforge/gui/widgets/css_element_panel.py
-msgid "Pokaż kolejną stronę dopasowanych deklaracji"
-msgstr ""
-
-#: src/epubforge/gui/widgets/css_inspector.py
-msgid "Pokaż kolejną stronę reguł z pamięci"
-msgstr ""
-
-#: src/epubforge/gui/widgets/css_inspector.py
-msgid "Arkusz CSS jest zbyt duży do bezpiecznej inspekcji. Plik pozostaje bez zmian."
-msgstr ""
-
-#: src/epubforge/gui/widgets/css_inspector.py
-msgid "Analizowanie arkusza CSS…"
-msgstr ""
-
-#: src/epubforge/gui/widgets/css_inspector.py
-msgid "Nie udało się bezpiecznie przeanalizować arkusza CSS."
-msgstr ""
-
-#: src/epubforge/gui/widgets/css_inspector.py
-msgid "Inspektor CSS ograniczył liczbę reguł lub deklaracji. Zawęź widok lub użyj filtra."
-msgstr ""

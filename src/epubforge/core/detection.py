@@ -453,6 +453,24 @@ class Tools:
         )
 
     @staticmethod
+    def calibre_debug() -> Tool:
+        """Wykrywa ``calibre-debug`` — uruchamia CLI wtyczki KFX Output (``-r "KFX Output"``).
+
+        Pod Linuksem z Calibre w Wine/Podman wystarczy wrapper o tej nazwie w ``PATH``
+        albo override ``calibre_debug`` w sekcji ``overrides`` configu.
+        """
+        return _make_tool(
+            "calibre_debug",
+            _exe_names("calibre-debug"),
+            [
+                *_env_dirs("Calibre2", "Calibre"),
+                Path("/usr/bin"),
+                Path("/opt/calibre"),
+                Path("/Applications/calibre.app/Contents/MacOS"),
+            ],
+        )
+
+    @staticmethod
     def calibredb() -> Tool:
         """Wykrywa ``calibredb`` (zarządzanie biblioteką Calibre z linii poleceń).
 
@@ -595,6 +613,7 @@ class Tools:
             "pdf2md_gui": Tools.pdf2md_gui(),
             "ace": Tools.ace(),
             "calibre_ebook_convert": Tools.calibre_ebook_convert(),
+            "calibre_debug": Tools.calibre_debug(),
             "calibredb": Tools.calibredb(),
             "calibre_viewer": Tools.calibre_viewer(),
             "calibre_editor": Tools.calibre_editor(),
@@ -702,6 +721,7 @@ _NO_ARG_DETECTORS = frozenset(
         "pdf2md_gui",
         "ace",
         "calibre_ebook_convert",
+        "calibre_debug",
         "calibredb",
         "calibre_viewer",
         "calibre_editor",

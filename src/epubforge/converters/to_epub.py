@@ -80,6 +80,14 @@ class ConvertOptions:
 
 
 @dataclass(frozen=True)
+class ConversionWarning:
+    """Ostrzeżenie konwersji ze stabilnym kodem (dla CLI ``--json``) i opisem."""
+
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
 class ConversionResult:
     """Wynik konwersji.
 
@@ -90,6 +98,7 @@ class ConversionResult:
         log: połączone stdout/stderr procesu.
         engine: faktycznie użyty silnik (``pandoc`` albo ``calibre``).
         cancelled: ``True`` gdy konwersję przerwano na żądanie użytkownika.
+        warnings: ostrzeżenia nieprzerywające konwersji (np. profil ``kindle-pl-kfx``).
     """
 
     success: bool
@@ -97,6 +106,7 @@ class ConversionResult:
     log: str
     engine: str
     cancelled: bool = False
+    warnings: tuple[ConversionWarning, ...] = ()
 
 
 def to_epub(

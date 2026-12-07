@@ -1,0 +1,16 @@
+# Próba odbiorowa KFX przez USB
+
+Materiał: `tests/fixtures/Próba Kindle PL.epub` (tekst i okładka na potrzeby projektu, język publikacji `pl`, oznaczenia `pl-PL` na akapitach, niemieckie `blockquote` z dwoma akapitami). EPUBCheck 5.4.0: 0 błędów i 0 ostrzeżeń. To EPUB wejściowy, nie wzorcowy ani uprzednio przetestowany na urządzeniu KFX.
+
+```sh
+epubforge doctor --json
+epubforge kfx 'tests/fixtures/Próba Kindle PL.epub' --profile kindle-pl-kfx --output-dir './wyniki' --json
+```
+
+1. Po sukcesie skopiuj wskazany **KFX** do `documents/` przez USB, bez Send to Kindle i bez ponownej konwersji. Bezpiecznie odłącz czytnik, poczekaj na zaindeksowanie. Zapisz model, firmware, wersje calibre, KFX Output i Previewera.
+2. Otwórz *Próba Kindle PL*. Powiększ czcionkę lub zmień marginesy, by długie słowa wypadały na końcu wiersza. Porównaj zaobserwowane podziały z punktami polskiego słownika: `od-po-wie-dzial-ność`, `nie-pod-le-głość`, `rze-czy-wi-stość`. Łącznika nie powinno być w środku wiersza. Nie każde dozwolone miejsce musi zostać wykorzystane.
+3. Przy zainstalowanym polskim słowniku przytrzymaj „odpowiedzialność”. Sprawdź **automatycznie wybrany język słownika** i czy odszukano całe słowo. Nie przełączaj na polski ręcznie przed próbą. Obejście `lang="en"` wpływa na układ tekstu; zachowanie firmware i słownika należy sprawdzić, nie zakładać.
+4. W cytacie „Die Wirklichkeit kennt keine Sprachgrenzen” oraz w następnym akapicie sprawdź, czy nie ma polskich podziałów. Jeśli jest dostępny niemiecki słownik, sprawdź zaznaczenie „Verantwortung”. Po cytacie wróć do polskiego akapitu i powtórz próbę słownika.
+5. Sprawdź osobno: miniaturę w bibliotece i okładkę po otwarciu z menu czytnika. Oczekiwany obraz to czarna ramka i napis **KINDLE / PL / DE** na białym tle. Odnotuj ewentualne różnice dla dokumentu osobistego (PDOC); sama obecność JPEG-a w EPUB-ie nie dowodzi, że Kindle pokaże miniaturę.
+
+Wynik terenowy: opisz każdy punkt jako „tak”, „nie” lub „nie sprawdzono”; przy rozbieżności dołącz zdjęcie, rozmiar czcionki i ustawienie marginesów.
