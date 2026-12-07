@@ -1,8 +1,9 @@
 """Zakładka GUI eksportu EPUB do formatów Kindle (KFX/MOBI/AZW3) — Qt.
 
-Profil ``kindle-pl-kfx`` (sekcja :class:`KfxProfileSection`) korzysta z tego samego
-strumieniowego potoku co CLI; log trafia do ``LogView``. Brak wspólnej zależności
-(silnik, wtyczka, Kindle Previewer) przerywa wsad raz, błąd pojedynczej książki nie.
+Eksport KFX (każdy profil z :class:`KfxProfileSection`) korzysta z tego samego
+strumieniowego potoku ``calibre-debug -r "KFX Output"`` co CLI — bez wyboru silnika;
+log trafia do ``LogView``. Brak wspólnej zależności (calibre-debug, wtyczka, Kindle
+Previewer, Wine) przerywa wsad raz, błąd pojedynczej książki nie.
 """
 
 from __future__ import annotations
@@ -27,19 +28,17 @@ from PySide6.QtWidgets import (
 )
 
 from epubforge.converters import (
-    KINDLE_PL_KFX,
     KfxOptions,
     MobiOptions,
     to_kfx_streaming,
     to_mobi_streaming,
 )
-from epubforge.converters.to_kfx import KfxEngine
 from epubforge.converters.to_mobi import MobiEngine, MobiFormat
 from epubforge.core import Tool
 from epubforge.core.config import Config
 from epubforge.core.exceptions import ConverterNotFoundError
 from epubforge.gui.output import remember_output_dir, remembered_output_dir, resolve_output_dir
-from epubforge.gui.tabs.kfx_engines import kfx_engine_section, mobi_engine_section
+from epubforge.gui.tabs.kfx_engines import mobi_engine_section
 from epubforge.gui.tabs.kfx_profile import KfxProfileSection
 from epubforge.gui.tabs.kfx_texts import format_tooltip as _format_tooltip
 from epubforge.gui.widgets import (
@@ -52,7 +51,13 @@ from epubforge.gui.widgets import (
     make_scrollable,
     path_entry_texts,
 )
-from epubforge.gui.workers import EmitLine, EmitProgress, ShouldCancel, Worker
+from epubforge.gui.workers import (
+    EmitLine,
+    EmitProgress,
+    ShouldCancel,
+    Worker,
+    emit_dependency_abort,
+)
 from epubforge.i18n import _, ngettext
 
 logger = logging.getLogger(__name__)
@@ -153,22 +158,13 @@ class KfxTab(QWidget):
         section.content_layout().addLayout(row)
 
     def _build_engine_sections(self, layout: QVBoxLayout) -> None:
-        """Buduje sekcje silników (KFX i MOBI) — widoczna jest jedna naraz — i profilu KFX."""
-        self.kfx_engine_section = kfx_engine_section()
-        self.kfx_engine_group = self.kfx_engine_section.group
-        self.kp3_warning = self.kfx_engine_section.warning
-        self._kfx_calibre_radio = self.kfx_engine_section.radios["calibre"]
-        self._kfx_kp3_radio = self.kfx_engine_section.radios["kindle-previewer"]
-        for radio in self.kfx_engine_section.radios.values():
-            radio.toggled.connect(self._refresh_kp3_warning)
+        """Buduje profil KFX (silnik jest jeden) i sekcję silników MOBI — widoczna jedna naraz."""
         self.mobi_engine_section = mobi_engine_section()
         self.mobi_engine_group = self.mobi_engine_section.group
         self.kindlegen_warning = self.mobi_engine_section.warning
         for radio in self.mobi_engine_section.radios.values():
             radio.toggled.connect(self._refresh_kindlegen_warning)
         self.profile_section = KfxProfileSection()
-        self.profile_section.profile_changed.connect(self._on_profile_changed)
-        layout.addWidget(self.kfx_engine_section)
         layout.addWidget(self.profile_section)
         layout.addWidget(self.mobi_engine_section)
 
@@ -247,12 +243,9 @@ class KfxTab(QWidget):
         """Pokazuje sekcję silnika właściwą dla wybranego formatu."""
         fmt = self._current_format()
         is_kfx = fmt == "kfx"
-        self.kfx_engine_section.setVisible(is_kfx)
         self.profile_section.setVisible(is_kfx)
         self.mobi_engine_section.setVisible(not is_kfx)
-        if is_kfx:
-            self._refresh_kp3_warning()
-        else:
+        if not is_kfx:
             self._refresh_kindlegen_warning()
         self.convert_button.setText(_("Konwertuj do {format}").format(format=fmt.upper()))
 
@@ -266,29 +259,10 @@ class KfxTab(QWidget):
         if files and not self.output_dir.get().strip():
             self.output_dir.set(str(files[0].parent))
 
-    def _kfx_engine(self) -> KfxEngine:
-        """Zwraca wybrany silnik KFX."""
-        button = self.kfx_engine_group.checkedButton()
-        return cast(KfxEngine, button.property("engine")) if button is not None else "calibre"
-
     def _mobi_engine(self) -> MobiEngine:
         """Zwraca wybrany silnik MOBI/AZW3."""
         button = self.mobi_engine_group.checkedButton()
         return cast(MobiEngine, button.property("engine")) if button is not None else "calibre"
-
-    def _refresh_kp3_warning(self) -> None:
-        """Pokazuje porady przy eksperymentalnym KP3 (tylko w trybie KFX)."""
-        self.kp3_warning.setVisible(
-            self._current_format() == "kfx" and self._kfx_engine() == "kindle-previewer"
-        )
-
-    def _on_profile_changed(self, profile: str) -> None:
-        """``kindle-pl-kfx`` nie używa Kindle Previewer jako silnika — blokuje ten wybór."""
-        polish = profile == KINDLE_PL_KFX
-        if polish and self._kfx_kp3_radio.isChecked():
-            self._kfx_calibre_radio.setChecked(True)
-        self._kfx_kp3_radio.setEnabled(not polish)
-        self._refresh_kp3_warning()
 
     def _refresh_kindlegen_warning(self) -> None:
         """Pokazuje ostrzeżenie przy wybraniu wycofanego kindlegen."""
@@ -300,14 +274,9 @@ class KfxTab(QWidget):
 
     def _build_options_obj(self) -> KfxOptions:
         """Składa KfxOptions z aktualnego stanu formularza."""
-        kwargs = self.profile_section.option_kwargs()
-        engine = self._kfx_engine()
-        if kwargs.get("profile") == KINDLE_PL_KFX and engine == "kindle-previewer":
-            engine = "calibre"
         return KfxOptions(
-            engine=engine,
             fix_epub_first=self.fix_epub_check.isChecked(),
-            **kwargs,  # type: ignore[arg-type]
+            **self.profile_section.option_kwargs(),  # type: ignore[arg-type]
         )
 
     def _build_mobi_options(self) -> MobiOptions:
@@ -422,14 +391,7 @@ def _run_kfx_worker(
                 should_cancel=should_cancel,
             )
         except ConverterNotFoundError as exc:
-            cause = getattr(exc, "cause", "dependency_missing")
-            emit_line(
-                _("BŁĄD wspólnej zależności [{cause}]: {error}").format(cause=cause, error=exc),
-                "err",
-            )
-            emit_line(
-                _("Przerwano wsad — pominięto plików: {n}").format(n=total - index - 1), "warn"
-            )
+            emit_dependency_abort(emit_line, exc, skipped=total - index - 1)
             break
         except Exception as exc:
             logger.exception("Błąd konwersji KFX: %s", source)

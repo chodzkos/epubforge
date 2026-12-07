@@ -2,8 +2,9 @@
 
 Kontrakt: XHTML polskiej książki dostaje ``lang``/``xml:lang`` = ``en`` na ``body``
 (Kindle stosuje wtedy ręczne miękkie łączniki), polskie znaczniki ``pl``/``pl-PL`` są
-normalizowane, fragmenty obcojęzyczne zachowują atrybuty i są dzielone własnym
-słownikiem, ``dc:language`` w OPF zostaje nietknięte, a całość jest idempotentna.
+normalizowane, miękkie łączniki dostaje WYŁĄCZNIE tekst polski (fragmenty obcojęzyczne
+zachowują atrybuty i treść bez zmian), ``dc:language`` w OPF zostaje nietknięte, a całość
+jest idempotentna.
 """
 
 from __future__ import annotations
@@ -121,7 +122,7 @@ def test_foreign_passages_with_nested_p_and_tails(tmp_path: Path) -> None:
     assert div.get("lang") == "de"
     assert div.get(XML_LANG) == "de"
     german_p, nested_polish, _mixed = _find(root, "p")
-    assert german_p.text == _hy("de", "Donaudampfschifffahrtsgesellschaft")
+    assert german_p.text == "Donaudampfschifffahrtsgesellschaft"  # obcy tekst bez SHY
     # Polski akapit wewnątrz niemieckiego bloku musi jawnie dostać en (nie dziedziczy de).
     assert nested_polish.get("lang") == "en"
     assert nested_polish.get(XML_LANG) == "en"
@@ -129,7 +130,7 @@ def test_foreign_passages_with_nested_p_and_tails(tmp_path: Path) -> None:
     assert _hy("pl", "niezwykłość") in nested_polish.text
     span = _find(root, "span")[0]
     assert span.get("lang") == "de"
-    assert span.text == _hy("de", "Schifffahrtsgesellschaft")
+    assert span.text == "Schifffahrtsgesellschaft"
     # Ogon po obcym spanie wraca do języka rodzica (polski słownik).
     assert span.tail is not None and _hy("pl", "niezwykłość") in span.tail
 
@@ -189,30 +190,17 @@ def test_workaround_is_idempotent(tmp_path: Path) -> None:
         p for p in _find(root, "p") if p.get(LANG_MARKER_ATTR) is None and p.get("lang") == "en"
     ]
     assert len(english) == 1
-    assert english[0].text == _hy("en", "extraordinary") + " " + _hy("en", "hyphenation")
+    assert english[0].text == "extraordinary hyphenation"  # bez SHY w obcym języku
 
 
-def test_disabled_hyphenation_only_switches_nothing(tmp_path: Path) -> None:
-    path = build_epub(tmp_path / "b.epub", {"text/ch1.xhtml": xhtml("<p>niezwykłość</p>")})
-    with Epub(path) as epub:
-        report = apply_kindle_pl_workaround(epub, KindleLangOptions(hyphenate=False))
-        data = epub.read_file(CHAPTER)
-    root = _root(data)
-    # Bez dzielenia słów nie ma sensu obejście językowe — dokument nietknięty.
-    assert SOFT_HYPHEN not in data.decode()
-    assert _find(root, "body")[0].get("lang") is None
-    assert report.documents_changed == 0
-
-
-@pytest.mark.parametrize("lang", ["xx", "tlh"])
-def test_unknown_foreign_language_is_reported_and_untouched(tmp_path: Path, lang: str) -> None:
-    body = f'<p lang="{lang}">niezwykłość</p>'
+@pytest.mark.parametrize("lang", ["xx", "tlh", "de", "en-GB"])
+def test_non_polish_passages_are_untouched(tmp_path: Path, lang: str) -> None:
+    body = f'<p lang="{lang}">niezwykłość <i>konstantynopolitańczykowianeczka</i></p>'
     path = build_epub(tmp_path / "b.epub", {"text/ch1.xhtml": xhtml(body)})
-    with Epub(path) as epub:
-        report = apply_kindle_pl_workaround(epub, KindleLangOptions())
-        data = epub.read_file(CHAPTER)
-    assert lang in report.missing_dictionaries
-    assert _find(_root(data), "p")[0].text == "niezwykłość"
+    root = _root(_run(path))
+    paragraph = _find(root, "p")[0]
+    assert paragraph.get("lang") == lang
+    assert SOFT_HYPHEN not in "".join(paragraph.itertext())
 
 
 FIXTURE = Path(__file__).parent / "fixtures" / "Próba Kindle PL.epub"
@@ -220,12 +208,12 @@ FIXTURE = Path(__file__).parent / "fixtures" / "Próba Kindle PL.epub"
 
 def test_fixture_polish_book_with_german_blockquote(tmp_path: Path) -> None:
     """Fixtura odbiorowa: ``pl-PL`` na akapitach, niemiecki ``blockquote`` (tylko xml:lang)."""
-    from epubforge.converters.kfx_prepare import PrepareOptions, prepare_kindle_pl_epub
+    from epubforge.converters.kfx_prepare import PrepareOptions, prepare_kfx_epub
     from tests._kindle_pl import read_member
 
     original = FIXTURE.read_bytes()
     target = tmp_path / "prepared.epub"
-    report = prepare_kindle_pl_epub(FIXTURE, target, PrepareOptions())
+    report = prepare_kfx_epub(FIXTURE, target, PrepareOptions(kindle_pl=True))
     assert FIXTURE.read_bytes() == original
     assert report.workaround_applied is True
     assert report.warnings == []
@@ -236,9 +224,12 @@ def test_fixture_polish_book_with_german_blockquote(tmp_path: Path) -> None:
     assert _find(root, "div")[0].get("lang") is None  # pl-PL pod polskim body — usunięte
     blockquote = _find(root, "blockquote")[0]
     assert blockquote.get(XML_LANG) == "de"
+    german_before = "".join(
+        _find(_root(_member(FIXTURE, "EPUB/rozdzial.xhtml")), "blockquote")[0].itertext()
+    )
     german = "".join(blockquote.itertext())
-    assert _hy("de", "Verantwortung") in german
-    assert _hy("pl", "Verantwortung") not in german  # bez polskich podziałów w cytacie
+    assert german == german_before  # cytat niemiecki dosłownie zachowany
+    assert SOFT_HYPHEN not in german
     polish_p = _find(root, "p")
     for paragraph in (polish_p[0], polish_p[-1]):
         assert paragraph.get("lang") is None and paragraph.get(XML_LANG) is None

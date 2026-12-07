@@ -31,6 +31,7 @@ EXIT_CANCELLED = 130
 CAUSE_CANCELLED = "cancelled"
 CAUSE_DEPENDENCY = "dependency_missing"
 CAUSE_CONVERSION = "conversion_failed"
+CAUSE_INVALID_ARGUMENTS = "invalid_arguments"
 
 Status = Literal["succeeded", "failed", "cancelled"]
 
@@ -103,6 +104,7 @@ __all__ = [
     "CAUSE_CANCELLED",
     "CAUSE_CONVERSION",
     "CAUSE_DEPENDENCY",
+    "CAUSE_INVALID_ARGUMENTS",
     "EXIT_CANCELLED",
     "EXIT_DEPENDENCY",
     "EXIT_FAILED",

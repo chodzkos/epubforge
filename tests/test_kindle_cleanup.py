@@ -1,17 +1,21 @@
-"""Testy opcjonalnych napraw profilu ``kindle-pl-kfx``.
+"""Testy opcjonalnych napraw przed eksportem KFX.
 
-* czyszczenie serii (≥ 3) wybranych niewidocznych znaków — pojedyncze U+00AD i emoji zostają;
+* czyszczenie serii (≥ 3) wybranych niewidocznych znaków (reguła fixera typografii) —
+  U+00AD nigdy nie jest częścią usuwanej serii, poprawne emoji zostają;
 * naprawa spacji w nazwach zasobów — bezkolizyjna, z zachowaniem względnych URI,
   ``%20``, fragmentów oraz odwołań z OPF, XHTML, CSS i NCX.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from epubforge.core import Epub
-from epubforge.fixers.invisible_chars import INVISIBLE_CHARS, clean_invisible, clean_invisible_runs
-from epubforge.fixers.resource_spaces import repair_resource_spaces
+from epubforge.fixers import TypographyOptions, fix_typography
+from epubforge.fixers.invisible_chars import INVISIBLE_CHARS, clean_invisible_runs
+from epubforge.fixers.resource_spaces import repair_resource_spaces, rewrite_css
+from epubforge.fixers.typography import RULE_INVISIBLE
 from tests._kindle_pl import build_epub, member_names, read_member, xhtml
 
 SHY = "­"
@@ -54,23 +58,59 @@ def test_typo_opt_in_preserves_soft_hyphen(tmp_path: Path) -> None:
     assert f"nie{SHY}zwykły" in chapter
 
 
+def test_soft_hyphen_splits_runs_and_is_never_removed() -> None:
+    for source in (
+        f"a{ZWSP}{SHY}{ZWSP}{ZWSP}b",
+        f"a{SHY}{SHY}{SHY}b",
+        f"a{ZWSP}{ZWSP}{SHY}{ZWJ}{WJ}b",
+    ):
+        text, count = clean_invisible_runs(source)
+        assert text == source, repr(source)
+        assert count == 0
+    text, count = clean_invisible_runs(f"a{SHY}{ZWSP}{ZWSP}{ZWSP}b")
+    assert text == f"a{SHY}b"
+    assert count == 1
+
+
+def test_valid_emoji_sequences_are_kept() -> None:
+    samples = [
+        "\U0001f469\U0001f3fd\u200d\U0001f4bb",  # kobieta + karnacja + ZWJ + laptop
+        "\U0001f3f3\ufe0f\u200d\U0001f308",  # tęczowa flaga (VS16 + ZWJ)
+        "\U0001f468\u200d\U0001f469\u200d\U0001f467\u200d\U0001f466",  # rodzina
+        "\U0001f1f5\U0001f1f1",  # flaga PL (regional indicators)
+        "1\ufe0f\u20e3",  # keycap
+    ]
+    for emoji in samples:
+        text, count = clean_invisible_runs(f"x {emoji} y")
+        assert text == f"x {emoji} y"
+        assert count == 0
+
+
 def test_run_between_emoji_keeps_single_joiner() -> None:
     text, count = clean_invisible_runs(f"\U0001f468{ZWJ}{ZWJ}{ZWSP}\U0001f469")
     assert text == f"\U0001f468{ZWJ}\U0001f469"
     assert count == 1
 
 
-def test_clean_invisible_on_epub_skips_style_and_attributes(tmp_path: Path) -> None:
+def test_typography_rule_on_epub_skips_style_and_attributes(tmp_path: Path) -> None:
     junk = ZWSP * 4
-    body = f'<p title="a{junk}b">te{junk}kst</p>'
+    body = f'<p title="a{junk}b">te{junk}kst "cytat"...</p>'
     head = f"<style>p {{ content: '{junk}' }}</style>"
     path = build_epub(tmp_path / "b.epub", {"text/ch1.xhtml": xhtml(body, head=head)})
+    only_invisible = TypographyOptions(
+        fix_quotes=False,
+        fix_dashes=False,
+        fix_ellipsis=False,
+        nbsp_single_letters=False,
+        clean_invisible=True,
+    )
     with Epub(path) as epub:
-        removed = clean_invisible(epub)
+        report = fix_typography(epub, only_invisible)
         epub.save()
     data = read_member(path, "OEBPS/text/ch1.xhtml")
-    assert removed == 1
-    assert ">tekst</p>" in data
+    assert report.totals()[RULE_INVISIBLE] == 1
+    assert report.total_changes == 1  # inne reguły wyłączone
+    assert '>tekst "cytat"...</p>' in data
     assert f'title="a{junk}b"' in data
     assert f"content: '{junk}'" in data
 
@@ -183,3 +223,52 @@ def test_repair_spaces_is_noop_without_spaces(tmp_path: Path) -> None:
     with Epub(path) as epub:
         assert repair_resource_spaces(epub) == {}
         assert epub.pending_changes().modified == {}
+
+
+def _css_rewriter(mapping: dict[str, str]) -> Callable[[str], str | None]:
+    return lambda value: mapping.get(value)
+
+
+def test_rewrite_css_handles_quoted_parentheses_imports_and_escapes() -> None:
+    backslash = chr(92)
+    css = (
+        '@import "extra rules.css";\n'
+        "@import url('extra rules.css') screen;\n"
+        "p { background: url('Images/pic (1).jpg') }\n"
+        f"q {{ background: url(Images/pic{backslash} b.jpg) }}\n"
+        'r { background: URL( "Images/pic (1).jpg" ) }\n'
+    )
+    mapping = {
+        "extra rules.css": "extra_rules.css",
+        "Images/pic (1).jpg": "Images/pic_(1).jpg",
+        "Images/pic b.jpg": "Images/pic_b.jpg",
+    }
+    result = rewrite_css(css, _css_rewriter(mapping))
+    assert result == (
+        '@import "extra_rules.css";\n'
+        "@import url('extra_rules.css') screen;\n"
+        "p { background: url('Images/pic_(1).jpg') }\n"
+        "q { background: url(Images/pic_b.jpg) }\n"
+        'r { background: URL( "Images/pic_(1).jpg" ) }\n'
+    )
+
+
+def test_rewrite_css_ignores_comments_and_url_like_strings() -> None:
+    css = (
+        "/* url(my pic.jpg) and @import 'my pic.jpg'; */\n"
+        'p::before { content: "url(my pic.jpg)" }\n'
+        "a[href='my pic.jpg'] { color: red }\n"
+        'b { background: url("my pic.jpg") }\n'
+    )
+    result = rewrite_css(css, _css_rewriter({"my pic.jpg": "my_pic.jpg"}))
+    assert result == css.replace('url("my pic.jpg")', 'url("my_pic.jpg")')
+
+
+def test_rewrite_css_quotes_new_unquoted_url_when_needed() -> None:
+    result = rewrite_css("p{background:url(a.png)}", _css_rewriter({"a.png": "b (2).png"}))
+    assert result == 'p{background:url("b (2).png")}'
+
+
+def test_rewrite_css_without_matches_returns_input_unchanged() -> None:
+    css = "p { color: red }\r\n/* x */"
+    assert rewrite_css(css, _css_rewriter({})) is css

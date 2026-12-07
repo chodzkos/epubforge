@@ -9,7 +9,7 @@ Kindle Previewer / KFX Output potrafią zgubić zasób, którego ścieżka zawie
   liter), dokłada sufiks ``-2``, ``-3``… przed rozszerzeniem;
 * przepisuje odwołania w OPF (manifest, guide, ``link``), XHTML/SVG (``href``, ``src``,
   ``xlink:href``, ``poster``, ``data``, atrybut i element ``style``), CSS (``url()``,
-  ``@import``) i NCX (``content/@src``);
+  ``@import`` — tokenizer tinycss2, bez regexów) i NCX (``content/@src``);
 * **zachowuje** względne URI (zmieniane są tylko segmenty, które faktycznie się
   zmieniły), fragmenty i query (np. ``#sec%201`` zostaje dosłownie) oraz odwołania
   zewnętrzne i same-document (``#id``).
@@ -18,10 +18,11 @@ Kindle Previewer / KFX Output potrafią zgubić zasób, którego ścieżka zawie
 from __future__ import annotations
 
 import posixpath
-import re
 from collections.abc import Callable
+from typing import Any, cast
 from urllib.parse import quote, unquote, urlsplit
 
+import tinycss2
 from lxml import etree
 
 from epubforge.core import Epub
@@ -34,8 +35,7 @@ _REF_ATTRS = ("href", "src", _XLINK_HREF, "poster", "data")
 _DOC_MEDIA = {"application/xhtml+xml", "text/html", "image/svg+xml"}
 _CSS_MEDIA = {"text/css"}
 _NCX_MEDIA = {"application/x-dtbncx+xml"}
-_URL_RE = re.compile(r"""url\(\s*(?P<q>['"]?)(?P<u>[^'")]*?)(?P=q)\s*\)""", re.IGNORECASE)
-_IMPORT_RE = re.compile(r"""@import\s+(?P<q>['"])(?P<u>[^'"]*)(?P=q)""", re.IGNORECASE)
+_URL_NEEDS_QUOTES = frozenset(" \t\n\"'()\\")
 _SAFE = "!$&'()*+,;=:@-._~"
 
 Rewriter = Callable[[str], str | None]
@@ -175,18 +175,84 @@ def _rewrite_element(element: etree._Element, rewriter: Rewriter) -> bool:
 
 
 def rewrite_css(css: str, rewriter: Rewriter) -> str:
-    """Przepisuje ``url()`` i ``@import`` w tekście CSS, zachowując cudzysłowy."""
+    """Przepisuje odwołania ``url()`` i ``@import`` w CSS (tokenizer tinycss2).
 
-    def replace(match: re.Match[str]) -> str:
-        new_url = rewriter(match.group("u"))
-        if new_url is None:
-            return match.group(0)
-        start, end = match.span("u")
-        offset = match.start()
-        whole = match.group(0)
-        return whole[: start - offset] + new_url + whole[end - offset :]
+    Zmieniane są WYŁĄCZNIE tokeny, które tinycss2 rozpoznał jako adres: ``url(...)``
+    bez cudzysłowu, łańcuch w funkcji ``url("...")`` oraz łańcuch po ``@import``.
+    Komentarze i zwykłe łańcuchy (np. ``content: "url(x)"``) zostają nietknięte;
+    escape'y CSS i nawiasy w cudzysłowie (``url('pic (1).jpg')``) są obsługiwane.
+    Reszta tekstu jest kopiowana dosłownie. Bez zmian zwracamy ``css`` bez kopii.
+    """
+    # Te same normalizacje co tokenizer tinycss2 — pozycje tokenów odnoszą się do nich.
+    text = css.replace("\r\n", "\n").replace("\r", "\n").replace("\f", "\n")
+    line_starts = [0] + [index + 1 for index, char in enumerate(text) if char == "\n"]
+    edits: list[tuple[int, int, str]] = []
 
-    return _IMPORT_RE.sub(replace, _URL_RE.sub(replace, css))
+    def offset(token: Any) -> int:
+        return cast(int, line_starts[token.source_line - 1] + token.source_column - 1)
+
+    def visit(tokens: list[Any]) -> None:
+        previous_at_import = False
+        for token in tokens:
+            if token.type in {"whitespace", "comment"}:
+                continue
+            if token.type == "url":
+                _edit_url_token(text, offset(token), rewriter(token.value), edits)
+            elif token.type == "string" and previous_at_import:
+                _edit_string(text, offset(token), rewriter(token.value), edits)
+            elif token.type == "function" and token.lower_name == "url":
+                argument = next((a for a in token.arguments if a.type != "whitespace"), None)
+                if argument is not None and argument.type == "string":
+                    _edit_string(text, offset(argument), rewriter(argument.value), edits)
+            elif token.type == "function":
+                visit(token.arguments)
+            elif token.type in {"() block", "[] block", "{} block"}:
+                visit(token.content)
+            previous_at_import = token.type == "at-keyword" and token.lower_value == "import"
+
+    visit(cast(list[Any], tinycss2.parse_component_value_list(text, skip_comments=False)))
+    if not edits:
+        return css
+    for start, end, replacement in sorted(edits, reverse=True):
+        text = text[:start] + replacement + text[end:]
+    return text
+
+
+def _edit_string(
+    text: str, start: int, new_value: str | None, edits: list[tuple[int, int, str]]
+) -> None:
+    """Podmienia łańcuch CSS zaczynający się w ``start`` (zachowuje rodzaj cudzysłowu)."""
+    if new_value is None:
+        return
+    quote = text[start]
+    index = start + 1
+    while index < len(text) and text[index] not in {quote, "\n"}:
+        index += 2 if text[index] == "\\" else 1
+    end = min(index + 1, len(text)) if index < len(text) and text[index] == quote else index
+    edits.append((start, end, _css_string(new_value, quote)))
+
+
+def _edit_url_token(
+    text: str, start: int, new_value: str | None, edits: list[tuple[int, int, str]]
+) -> None:
+    """Podmienia token ``url(...)`` bez cudzysłowu (koniec: pierwszy nie-escape'owany ``)``)."""
+    if new_value is None:
+        return
+    index = text.index("(", start) + 1
+    while index < len(text) and text[index] != ")":
+        index += 2 if text[index] == "\\" else 1
+    prefix = text[start : text.index("(", start) + 1]
+    if any(char in _URL_NEEDS_QUOTES or not char.isprintable() for char in new_value):
+        body = _css_string(new_value, '"')
+    else:
+        body = new_value
+    edits.append((start, min(index + 1, len(text)), f"{prefix}{body})"))
+
+
+def _css_string(value: str, quote: str) -> str:
+    """Serializuje łańcuch CSS w podanym cudzysłowie (escape ``\\``, cudzysłowu, nowej linii)."""
+    escaped = value.replace("\\", "\\\\").replace(quote, f"\\{quote}").replace("\n", "\\a ")
+    return f"{quote}{escaped}{quote}"
 
 
 def _ref_rewriter(base_old: str, base_new: str, mapping: dict[str, str]) -> Rewriter:

@@ -1,12 +1,13 @@
 """Subkomenda CLI ``epubforge kfx``.
 
-Profil ``standard`` (domyślny) zachowuje dotychczasowe zachowanie. Profil
-``kindle-pl-kfx`` uruchamia potok polskiego eksportu (``calibre-debug -r "KFX Output"``)
-z logiem na żywo na **stderr** i obsługą Ctrl+C (kooperacyjne anulowanie, kod 130).
+Każdy profil (``standard``, ``kindle-pl-kfx``) i każdy ``--engine`` idzie tym samym
+potokiem ``calibre-debug -r "KFX Output"`` z logiem na żywo na **stderr** i obsługą
+Ctrl+C (kooperacyjne anulowanie, kod 130). ``--engine`` zostaje jako alias zgodności.
 
 ``--json`` wypisuje na stdout DOKŁADNIE jeden obiekt JSON (także przy obsłużonych
-błędach) — patrz :mod:`epubforge.cli._kfx_report`. Kody wyjścia: 0 sukces, 1 błąd
-konwersji/wejścia, 2 brak zależności, 130 anulowanie.
+błędach, w tym niepoprawnych wartościach opcji) — patrz :mod:`epubforge.cli._kfx_report`.
+Kody wyjścia: 0 sukces, 1 błąd konwersji/wejścia, 2 brak zależności lub błędne
+argumenty, 130 anulowanie.
 """
 
 from __future__ import annotations
@@ -24,12 +25,13 @@ from typing import cast
 from epubforge.cli._kfx_report import (
     CAUSE_CONVERSION,
     CAUSE_DEPENDENCY,
+    CAUSE_INVALID_ARGUMENTS,
     EXIT_DEPENDENCY,
     EXIT_FAILED,
     KfxReport,
 )
-from epubforge.converters import KINDLE_PL_KFX, KfxOptions, to_kfx, to_kfx_streaming
-from epubforge.converters.to_kfx import KfxEngine, KfxProfile
+from epubforge.converters import KINDLE_PL_KFX, KfxOptions, to_kfx_streaming
+from epubforge.converters.to_kfx import KFX_ENGINE_ALIASES, KfxEngine, KfxProfile
 from epubforge.core import ConversionError, ConverterNotFoundError
 from epubforge.core.exceptions import EpubError
 from epubforge.i18n import _
@@ -41,9 +43,12 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
     parser.add_argument("file", type=Path, help=_("Plik EPUB do konwersji"))
     parser.add_argument(
         "--engine",
-        choices=("auto", "calibre", "kindle-previewer"),
+        choices=KFX_ENGINE_ALIASES,
         default="auto",
-        help=_("Silnik KFX; domyślnie auto: Calibre+KFX Output, potem Kindle Previewer"),
+        help=_(
+            "Alias zgodności: każda wartość używa calibre-debug + wtyczki KFX Output "
+            "(wtyczka sama uruchamia Kindle Previewer)"
+        ),
     )
     parser.add_argument(
         "--no-fix",
@@ -57,8 +62,8 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
         choices=("standard", KINDLE_PL_KFX),
         default="standard",
         help=_(
-            "Profil eksportu: standard albo kindle-pl-kfx (polski EPUB, calibre-debug + "
-            "KFX Output, bez Kindle Previewer jako silnika)"
+            "Profil eksportu: standard albo kindle-pl-kfx (dodatkowo dzielenie wyrazów "
+            "i obejście językowe dla polskiej książki)"
         ),
     )
     parser.add_argument(
@@ -73,11 +78,11 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
         help=_("Wypisz na stdout jeden obiekt JSON z wynikiem (logi na stderr)"),
     )
     _add_profile_arguments(parser)
-    parser.set_defaults(func=run, kfx_parser=parser)
+    parser.set_defaults(func=run)
 
 
 def _add_profile_arguments(parser: argparse.ArgumentParser) -> None:
-    """Opcje profilu ``kindle-pl-kfx``."""
+    """Opcje przygotowania kopii EPUB-a i limit czasu."""
     parser.add_argument(
         "--no-hyphenate",
         dest="hyphenate",
@@ -88,25 +93,24 @@ def _add_profile_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--clean-invisible",
         action="store_true",
-        help=_("kindle-pl-kfx: usuń serie co najmniej 3 niewidocznych znaków"),
+        help=_("Usuń serie co najmniej 3 niewidocznych znaków (jak typo --clean-invisible)"),
     )
     parser.add_argument(
         "--repair-spaces",
         action="store_true",
-        help=_("kindle-pl-kfx: napraw spacje w nazwach zasobów (kopia tymczasowa)"),
+        help=_("Napraw spacje w nazwach zasobów (kopia tymczasowa)"),
     )
     parser.add_argument(
         "--timeout",
-        type=_positive_float,
         default=None,
-        help=_("kindle-pl-kfx: limit czasu konwersji w sekundach"),
+        help=_("Limit czasu konwersji w sekundach"),
     )
 
 
 def run(args: argparse.Namespace) -> int:
     """Uruchamia konwersję EPUB do KFX z argumentów CLI."""
-    parser = cast(argparse.ArgumentParser, args.kfx_parser)
     profile = cast(KfxProfile, args.profile)
+    source = Path(args.file)
     try:
         options = KfxOptions(
             engine=cast(KfxEngine, args.engine),
@@ -115,13 +119,15 @@ def run(args: argparse.Namespace) -> int:
             hyphenate=args.hyphenate,
             clean_invisible=args.clean_invisible,
             repair_spaces=args.repair_spaces,
-            timeout=args.timeout,
+            timeout=_parse_timeout(args.timeout),
         )
     except ValueError as exc:
-        parser.error(str(exc))
-    source = Path(args.file)
-    target_dir = Path(args.output_dir) if args.output_dir is not None else source.parent
-    report = _convert(source, target_dir, options, as_json=args.json)
+        report = KfxReport.failure(
+            profile, source, cause=CAUSE_INVALID_ARGUMENTS, message=str(exc), exit_code=2
+        )
+    else:
+        target_dir = Path(args.output_dir) if args.output_dir is not None else source.parent
+        report = _convert(source, target_dir, options)
     if args.json:
         print(report.to_json())
     else:
@@ -129,19 +135,14 @@ def run(args: argparse.Namespace) -> int:
     return report.exit_code
 
 
-def _convert(source: Path, target_dir: Path, options: KfxOptions, *, as_json: bool) -> KfxReport:
+def _convert(source: Path, target_dir: Path, options: KfxOptions) -> KfxReport:
     """Wykonuje konwersję i mapuje obsłużone błędy na :class:`KfxReport`."""
     profile = options.profile
     try:
-        if profile == KINDLE_PL_KFX:
-            with _sigint_cancel() as cancel:
-                result = to_kfx_streaming(
-                    source, target_dir, options, on_line=_stderr_line, should_cancel=cancel.is_set
-                )
-        else:
-            result = to_kfx(source, target_dir, options)
-            if result.log:
-                print(result.log, file=sys.stderr if as_json else sys.stdout)
+        with _sigint_cancel() as cancel:
+            result = to_kfx_streaming(
+                source, target_dir, options, on_line=_stderr_line, should_cancel=cancel.is_set
+            )
     except ConverterNotFoundError as exc:
         cause = str(getattr(exc, "cause", CAUSE_DEPENDENCY))
         return KfxReport.failure(
@@ -194,12 +195,14 @@ def _sigint_cancel() -> Iterator[threading.Event]:
         signal.signal(signal.SIGINT, previous)
 
 
-def _positive_float(value: str) -> float:
-    """Parsuje dodatnią liczbę sekund dla argparse."""
+def _parse_timeout(value: str | None) -> float | None:
+    """Parsuje ``--timeout`` (dodatnie sekundy); błąd → ``ValueError`` (raport JSON)."""
+    if value is None:
+        return None
     try:
         parsed = float(value)
     except ValueError as exc:
-        raise argparse.ArgumentTypeError(_("--timeout musi być liczbą sekund")) from exc
-    if parsed <= 0:
-        raise argparse.ArgumentTypeError(_("--timeout musi być większe od zera"))
+        raise ValueError(_("--timeout musi być liczbą sekund")) from exc
+    if not parsed > 0:
+        raise ValueError(_("--timeout musi być większe od zera"))
     return parsed

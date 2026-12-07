@@ -1,50 +1,79 @@
-"""Uczciwa detekcja środowiska eksportu KFX (profil ``kindle-pl-kfx``).
+"""Uczciwa detekcja środowiska eksportu KFX (``calibre-debug`` + wtyczka KFX Output).
 
 Trzy niezależne fakty, raportowane osobno (``doctor`` tekstowo i ``--json``):
 
-* **calibre-debug** — wykrywany przez :meth:`Tools.calibre_debug` (``find_tool`` +
-  ``probe_tool`` z pakietu ``chodzkos-detection``);
-* **wtyczka KFX Output** — stan pytamy TĘ SAMĄ instalację Calibre, która wykona
-  eksport: ``calibre-debug -c`` z ``calibre.customize.ui.find_plugin``/``is_disabled``.
-  Dzięki temu wrapper (Wine/Podman, wersja portable, własny
-  ``CALIBRE_CONFIG_DIRECTORY``) raportuje swój faktyczny rejestr wtyczek. EpubForge
-  NIE czyta ani nie zmienia plików konfiguracji Calibre — sam ZIP w katalogu
-  ``plugins`` niczego nie dowodzi;
-* **Kindle Previewer** — wtyczka szuka go sama (własne ścieżki, także w prefiksie
-  Wine), więc z zewnątrz jego dostępność jest **nieznana do czasu eksportu**. Raport
-  podaje jedynie podpowiedź (``hint_path``) ze standardowej lokalizacji.
+* **calibre-debug** — :func:`select_calibre_debug`: override ``calibre_debug`` z sekcji
+  ``overrides`` configu albo detekcja na żywo (:meth:`Tools.calibre_debug`). Ten SAM
+  wybór stosują ``doctor`` i eksport;
+* **wtyczka KFX Output** — pytamy rejestr wtyczek DOKŁADNIE tej instalacji:
+  argv ``[ścieżka, "-c", PROBE_CODE]`` (stały kod, bez powłoki), krótki limit czasu,
+  odpowiedź tylko z linii-sentinela. Stany: ``active``, ``disabled``, ``missing`` oraz
+  osobno ``probe-failed`` (brak/niepoprawna odpowiedź), ``probe-timeout`` i
+  ``no-calibre-debug``. EpubForge NIE czyta ``customize.py.json``, nie wnioskuje z
+  ZIP-a w katalogu ``plugins`` ani z ``-r "KFX Output" -- --help`` (pomoc działa także
+  przy WYŁĄCZONEJ wtyczce);
+* **Kindle Previewer** — wtyczka szuka go sama (``KP4_PATH``, tweak
+  ``kfx_output_previewer_path``, prefiks Wine), więc z zewnątrz jego dostępność jest
+  **nieznana do czasu eksportu**. Raport podaje tylko podpowiedź ścieżki i zmienne
+  środowiska dziedziczone przez ``calibre-debug``.
 """
 
 from __future__ import annotations
 
-import json
-import logging
+import os
+import re
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Literal
+from typing import Final, Literal
 
-from epubforge.core.detection import Tool, Tools
-from epubforge.core.process import DEFAULT_PROCESS_LIMITS, ProcessLimits, run_process
+from epubforge.core.config import default_config_path, load_config
+from epubforge.core.detection import Tool, Tools, override_tool
+from epubforge.core.process import DEFAULT_PROCESS_LIMITS, run_process_streaming
 
-logger = logging.getLogger(__name__)
+PLUGIN_NAME: Final = "KFX Output"
+PluginState = Literal[
+    "active", "disabled", "missing", "probe-failed", "probe-timeout", "no-calibre-debug"
+]
 
-PLUGIN_NAME = "KFX Output"
-PluginState = Literal["active", "disabled", "not-registered", "query-failed", "no-calibre-debug"]
-PreviewerStatus = Literal["unknown"]
-
-QUERY_MARKER = "EPUBFORGE-KFX-PLUGIN "
-# Jednolinijkowy kod wykonywany WEWNĄTRZ Calibre (calibre-debug -c). Bez ``\n`` —
-# bezpieczny w argv także na Windows. Wypisuje jedną linię z markerem i JSON-em.
-QUERY_CODE = (
-    "import json; from calibre.customize.ui import find_plugin, is_disabled; "
-    f"p = find_plugin({PLUGIN_NAME!r}); "
-    "s = 'not-registered' if p is None else ('disabled' if is_disabled(p) else 'active'); "
-    "v = '.'.join(str(x) for x in (getattr(p, 'version', None) or ())); "
-    f"print({QUERY_MARKER!r} + json.dumps("
-    "{'state': s, 'path': getattr(p, 'plugin_path', None), 'version': v}))"
+PROBE_SENTINEL: Final = "EPUBFORGE_KFX_PLUGIN_STATE="
+# Stały, jednolinijkowy kod wykonywany WEWNĄTRZ wybranego Calibre (``calibre-debug -c``).
+# Bez ``\n`` — bezpieczny w argv także na Windows; nic nie interpoluje danych z zewnątrz.
+PROBE_CODE: Final = (
+    "from calibre.customize.ui import find_plugin, is_disabled; "
+    "p = find_plugin('KFX Output'); "
+    "s = 'missing' if p is None else ('disabled' if is_disabled(p) else 'active'); "
+    "v = '' if p is None else '.'.join(str(x) for x in p.version); "
+    f"print('{PROBE_SENTINEL}' + s + ';' + v, flush=True)"
 )
-# Start Calibre (zwłaszcza pod Wine) bywa wolny — osobny, ograniczony limit sondy.
-QUERY_LIMITS = replace(DEFAULT_PROCESS_LIMITS, timeout=120.0, max_log_bytes=256 * 1024)
+# Start Calibre bywa wolny (zwłaszcza pod Wine), ale sonda nie może blokować GUI/CLI.
+PROBE_TIMEOUT_S: Final = 30.0
+PREVIEWER_ENV_VARS: Final = ("KP4_PATH", "WINEPREFIX")
+
+_SENTINEL_RE = re.compile(
+    rf"^{re.escape(PROBE_SENTINEL)}(?P<state>active|disabled|missing);(?P<version>[\w.+-]*)$"
+)
+_HINTS: Final[dict[str, str]] = {
+    "active": "",
+    "disabled": (
+        "Enable the plugin in this calibre installation: "
+        'calibre-customize --enable-plugin "KFX Output" (or Preferences > Plugins).'
+    ),
+    "missing": (
+        "Install KFX Output into this calibre installation (Preferences > Plugins > "
+        'Get new plugins, or calibre-customize -a "KFX Output.zip").'
+    ),
+    "probe-failed": (
+        "calibre-debug -c gave no valid answer; check that this calibre-debug (or its "
+        "wrapper) passes arguments unchanged and runs calibre."
+    ),
+    "probe-timeout": (
+        "calibre-debug did not answer in time; check the calibre/Wine startup of this installation."
+    ),
+    "no-calibre-debug": (
+        "Install calibre or put a calibre-debug wrapper on PATH (or set the calibre_debug "
+        "override)."
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -52,37 +81,44 @@ class KfxPluginStatus:
     """Stan wtyczki KFX Output w instalacji Calibre wskazanej przez ``calibre-debug``."""
 
     state: PluginState
-    path: Path | None = None
     version: str = ""
     detail: str = ""
 
     @property
     def active(self) -> bool:
-        """Czy Calibre faktycznie załaduje wtyczkę."""
+        """Czy rejestr wybranego Calibre zgłasza wtyczkę jako aktywną."""
         return self.state == "active"
 
     @property
-    def known_inactive(self) -> bool:
-        """Czy Calibre JEDNOZNACZNIE odpowiedział, że wtyczka nie jest aktywna."""
-        return self.state in {"disabled", "not-registered", "no-calibre-debug"}
+    def hint(self) -> str:
+        """Wskazówka naprawcza dla użytkownika (pusta dla ``active``)."""
+        return _HINTS[self.state]
 
 
 @dataclass(frozen=True)
 class KfxEnvironment:
-    """Zbiorczy, uczciwy obraz środowiska eksportu ``kindle-pl-kfx``."""
+    """Zbiorczy, uczciwy obraz środowiska eksportu KFX."""
 
     calibre_debug: Tool
     plugin: KfxPluginStatus
     previewer_hint: Tool
-    previewer_status: PreviewerStatus = "unknown"
 
     @property
-    def ready(self) -> bool:
-        """``calibre-debug`` + aktywna wtyczka; Previewer weryfikuje dopiero eksport."""
+    def prerequisites_met(self) -> bool:
+        """``calibre-debug`` + aktywna wtyczka. NIE oznacza gotowości eksportu."""
         return self.calibre_debug.available and self.plugin.active
 
+    @property
+    def previewer_environment(self) -> dict[str, str | None]:
+        """Zmienne, które ``calibre-debug`` dziedziczy, a wtyczka czyta (KP4_PATH, WINEPREFIX)."""
+        return {name: os.environ.get(name) for name in PREVIEWER_ENV_VARS}
+
     def to_dict(self) -> dict[str, object]:
-        """Serializacja do JSON (``doctor --json``)."""
+        """Serializacja do JSON (``doctor --json``).
+
+        ``export_ready`` to ``False`` (znany bloker) albo ``"unknown"`` — Previewer
+        potwierdza dopiero eksport, więc nigdy nie raportujemy ``True``.
+        """
         debug = self.calibre_debug
         hint = self.previewer_hint
         return {
@@ -94,37 +130,63 @@ class KfxEnvironment:
             "kfx_output": {
                 "state": self.plugin.state,
                 "active": self.plugin.active,
-                "path": str(self.plugin.path) if self.plugin.path is not None else None,
                 "version": self.plugin.version,
                 "detail": self.plugin.detail,
+                "hint": self.plugin.hint,
             },
             "kindle_previewer": {
-                "status": self.previewer_status,
+                "status": "unknown",
                 "hint_path": str(hint.path) if hint.available and hint.path is not None else None,
+                "environment": self.previewer_environment,
                 "note": "verified only during export (KFX Output locates Kindle Previewer itself)",
             },
-            "ready": self.ready,
+            "prerequisites_met": self.prerequisites_met,
+            "export_ready": "unknown" if self.prerequisites_met else False,
         }
 
 
-def query_kfx_plugin(calibre_debug: Tool, limits: ProcessLimits = QUERY_LIMITS) -> KfxPluginStatus:
-    """Pyta instalację Calibre (przez ``calibre-debug -c``) o stan wtyczki KFX Output."""
+def select_calibre_debug(config_path: Path | None = None) -> Tool:
+    """Wybiera ``calibre-debug`` tak jak ``doctor``: override z configu, inaczej detekcja."""
+    config = load_config(config_path if config_path is not None else default_config_path())
+    overrides = config.get("overrides")
+    raw = overrides.get("calibre_debug") if isinstance(overrides, dict) else None
+    if isinstance(raw, str) and raw:
+        return override_tool("calibre_debug", Path(raw))
+    return Tools.calibre_debug()
+
+
+def query_kfx_plugin(calibre_debug: Tool, timeout: float | None = None) -> KfxPluginStatus:
+    """Pyta rejestr wtyczek wybranej instalacji Calibre o stan KFX Output.
+
+    ``timeout`` (sekundy) domyślnie :data:`PROBE_TIMEOUT_S`.
+    """
+    if timeout is None:
+        timeout = PROBE_TIMEOUT_S
     if not calibre_debug.available or calibre_debug.path is None:
         return KfxPluginStatus("no-calibre-debug", detail="calibre-debug not found")
-    command = [str(calibre_debug.path), "-c", QUERY_CODE]
+    command = [str(calibre_debug.path), "-c", PROBE_CODE]
+    answers: list[re.Match[str]] = []
+
+    def collect(line: str, _level: str) -> None:
+        match = _SENTINEL_RE.match(line.strip())
+        if match is not None:
+            answers.append(match)
+
+    limits = replace(DEFAULT_PROCESS_LIMITS, timeout=timeout, max_log_bytes=64 * 1024)
     try:
-        result = run_process(command, limits=limits)
+        result = run_process_streaming(command, collect, limits=limits)
     except OSError as exc:
-        return KfxPluginStatus("query-failed", detail=f"cannot start calibre-debug: {exc}")
+        return KfxPluginStatus("probe-failed", detail=f"cannot start calibre-debug: {exc}")
     if result.timed_out:
-        return KfxPluginStatus("query-failed", detail="calibre-debug query timed out")
-    status = _parse_query_output(result.output)
-    if status is None:
+        return KfxPluginStatus("probe-timeout", detail=f"no answer within {timeout:g} s")
+    if result.returncode != 0 or len(answers) != 1:
         tail = result.output.strip()[-300:]
         return KfxPluginStatus(
-            "query-failed", detail=f"exit code {result.returncode}; no answer: {tail}"
+            "probe-failed",
+            detail=f"exit code {result.returncode}; {len(answers)} answer line(s): {tail}",
         )
-    return status
+    state: PluginState = answers[0]["state"]  # type: ignore[assignment]
+    return KfxPluginStatus(state, version=answers[0]["version"])
 
 
 def probe_kfx_environment(
@@ -133,43 +195,20 @@ def probe_kfx_environment(
     previewer_hint: Tool | None = None,
 ) -> KfxEnvironment:
     """Składa :class:`KfxEnvironment`; brakujące narzędzia wykrywa na żywo."""
-    debug = calibre_debug if calibre_debug is not None else Tools.calibre_debug()
+    debug = calibre_debug if calibre_debug is not None else select_calibre_debug()
     hint = previewer_hint if previewer_hint is not None else Tools.kindle_previewer()
     return KfxEnvironment(debug, query_kfx_plugin(debug), hint)
 
 
-def _parse_query_output(output: str) -> KfxPluginStatus | None:
-    """Wyłuskuje odpowiedź z linii z markerem (Calibre bywa „gadatliwy" na starcie)."""
-    for line in reversed(output.splitlines()):
-        index = line.find(QUERY_MARKER)
-        if index < 0:
-            continue
-        try:
-            data = json.loads(line[index + len(QUERY_MARKER) :])
-        except ValueError:
-            return None
-        if not isinstance(data, dict):
-            return None
-        state = data.get("state")
-        if state not in {"active", "disabled", "not-registered"}:
-            return None
-        raw_path = data.get("path")
-        version = data.get("version")
-        return KfxPluginStatus(
-            state=state,
-            path=Path(raw_path) if isinstance(raw_path, str) and raw_path else None,
-            version=version if isinstance(version, str) else "",
-        )
-    return None
-
-
 __all__ = [
     "PLUGIN_NAME",
-    "QUERY_CODE",
-    "QUERY_MARKER",
+    "PROBE_CODE",
+    "PROBE_SENTINEL",
+    "PROBE_TIMEOUT_S",
     "KfxEnvironment",
     "KfxPluginStatus",
     "PluginState",
     "probe_kfx_environment",
     "query_kfx_plugin",
+    "select_calibre_debug",
 ]

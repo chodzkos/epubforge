@@ -1,8 +1,9 @@
-"""Testy profilu ``kindle-pl-kfx``: przygotowanie EPUB-a + ``calibre-debug -r "KFX Output"``.
+"""Testy potoku KFX: przygotowanie EPUB-a + ``calibre-debug -r "KFX Output"``.
 
 Prawdziwy subprocess: atrapa ``calibre-debug`` (skrypt Pythona w ``PATH``) — bez Calibre,
 wtyczki ani Kindle Previewer. Sprawdzamy dokładny argv, atomową podmianę wyniku,
-zachowanie istniejącego dobrego KFX przy błędach, timeout i anulowanie.
+zachowanie istniejącego dobrego KFX przy błędach, timeout i anulowanie oraz przyczyny
+zależności rozpoznawane z dosłownych komunikatów wtyczki KFX Output 2.23.0.
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from epubforge.converters import ConversionResult, KfxOptions, kfx_profile, to_kfx, to_kfx_streaming
-from epubforge.converters.kfx_prepare import PrepareOptions, prepare_kindle_pl_epub
+from epubforge.converters import KfxOptions, kfx_profile, to_kfx, to_kfx_streaming
+from epubforge.converters.kfx_prepare import PrepareOptions, prepare_kfx_epub
 from epubforge.core import Epub
 from epubforge.core.detection import Tool, Tools
 from epubforge.core.exceptions import ConversionError, ConverterNotFoundError
@@ -81,13 +82,22 @@ def test_profile_runs_calibre_debug_with_exact_argv(
     assert temp_out.parent.parent == out  # tymczasowy wynik w katalogu docelowym (atomowy replace)
     _assert_no_leftovers(out)
 
-    # Przygotowany EPUB: obejście językowe + miękkie łączniki, OPF nadal polski.
+    # Przygotowany EPUB: obejście językowe + SHY tylko w polskim tekście, OPF nadal polski.
     chapter = read_member(fake.keep_file, "OEBPS/text/ch1.xhtml")
     assert 'lang="en"' in chapter and 'xml:lang="en"' in chapter
     assert SOFT_HYPHEN in chapter
-    assert 'lang="de"' in chapter
+    assert '<span lang="de">Schifffahrtsgesellschaft</span>' in chapter  # obcy tekst nietknięty
     assert HYPHENS_STYLE_ID in chapter
     assert "<dc:language>pl</dc:language>" in read_member(fake.keep_file, "OEBPS/content.opf")
+
+
+def test_probe_and_export_use_same_calibre_debug(
+    fake: FakeKfxEnv, book: Path, tmp_path: Path
+) -> None:
+    to_kfx(book, tmp_path / "out", PROFILE)
+    probe = json.loads(fake.probe_argv_file.read_text(encoding="utf-8"))
+    assert probe[0] == str(fake.calibre_debug)
+    assert probe[1] == "-c"
 
 
 def test_streaming_uses_same_pipeline(fake: FakeKfxEnv, book: Path, tmp_path: Path) -> None:
@@ -103,10 +113,9 @@ def test_streaming_uses_same_pipeline(fake: FakeKfxEnv, book: Path, tmp_path: Pa
     assert result.success is True
     assert result.engine == "calibre-debug"
     assert (tmp_path / "out" / "Pan Tadeusz.kfx").read_bytes() == b"KFX-CONTENT"
-    assert any("KFX Output: converting" in text for text, _level in lines)
+    assert any("Software versions" in text for text, _level in lines)
+    assert lines[0][1] == "cmd" and "-r KFX Output --" in lines[0][0]
     assert (50, 100) in progress
-    argv = json.loads(fake.argv_file.read_text(encoding="utf-8"))
-    assert argv[:3] == ["-r", "KFX Output", "--"]
 
 
 @pytest.mark.parametrize(
@@ -137,16 +146,54 @@ def test_failures_keep_existing_good_kfx(
     _assert_no_leftovers(out)
 
 
-def test_missing_previewer_is_dependency_error(
-    fake: FakeKfxEnv, book: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("streaming", [False, True])
+def test_error_after_truncated_log_is_still_detected(
+    fake: FakeKfxEnv,
+    book: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    streaming: bool,
 ) -> None:
-    monkeypatch.setenv("FAKE_KFX_MODE", "previewer")
+    """Przechowywany log jest przycięty, ale ``ERROR:`` jest wykrywany linia po linii."""
+    monkeypatch.setenv("FAKE_KFX_MODE", "error-late")
+    monkeypatch.setattr(kfx_profile, "EXPORT_LOG_BYTES", 2048)
+    out = tmp_path / "out"
+    good = _existing_good(out)
+    with pytest.raises(ConversionError) as info:
+        if streaming:
+            to_kfx_streaming(book, out, PROFILE, on_line=lambda text, level: None)
+        else:
+            to_kfx(book, out, PROFILE)
+    assert getattr(info.value, "cause", None) == "conversion_error_reported"
+    assert "late problem" in str(info.value)
+    assert "late problem" not in getattr(info.value, "log", "")  # dowód przycięcia
+    assert good.read_bytes() == b"GOOD-OLD-KFX"
+
+
+@pytest.mark.parametrize(
+    ("mode", "cause"),
+    [
+        ("previewer", "kindle_previewer_missing"),
+        ("wine-registry", "wine_setup_missing"),
+        ("wine-missing", "wine_setup_missing"),
+    ],
+)
+def test_plugin_dependency_messages_are_dependency_errors(
+    fake: FakeKfxEnv,
+    book: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+    cause: str,
+) -> None:
+    monkeypatch.setenv("FAKE_KFX_MODE", mode)
     out = tmp_path / "out"
     good = _existing_good(out)
     with pytest.raises(ConverterNotFoundError) as info:
         to_kfx(book, out, PROFILE)
-    assert getattr(info.value, "cause", None) == "kindle_previewer_missing"
+    assert getattr(info.value, "cause", None) == cause
     assert good.read_bytes() == b"GOOD-OLD-KFX"
+    _assert_no_leftovers(out)
 
 
 def test_timeout_keeps_existing_kfx(
@@ -183,37 +230,74 @@ def test_cancellation_keeps_existing_kfx(
     _assert_no_leftovers(out)
 
 
+def test_cancel_after_successful_conversion_skips_replace(
+    fake: FakeKfxEnv, book: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ostatnie sprawdzenie anulowania jest tuż przed ``os.replace``."""
+    out = tmp_path / "out"
+    good = _existing_good(out)
+    cancelled = {"now": False}
+    real_validate = kfx_profile._validate
+
+    def validate_then_cancel(*args: object) -> None:
+        real_validate(*args)  # type: ignore[arg-type]
+        cancelled["now"] = True
+
+    monkeypatch.setattr(kfx_profile, "_validate", validate_then_cancel)
+    result = to_kfx_streaming(
+        book, out, PROFILE, on_line=lambda t, lvl: None, should_cancel=lambda: cancelled["now"]
+    )
+    assert result.cancelled is True
+    assert good.read_bytes() == b"GOOD-OLD-KFX"
+    _assert_no_leftovers(out)
+
+
 def test_missing_calibre_debug(book: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "epubforge.core.kfx_detection.default_config_path", lambda: tmp_path / "cfg.json"
+    )
     monkeypatch.setattr(Tools, "calibre_debug", staticmethod(lambda: Tool("calibre_debug", None)))
     with pytest.raises(ConverterNotFoundError) as info:
         to_kfx(book, tmp_path / "out", PROFILE)
     assert getattr(info.value, "cause", None) == "calibre_debug_missing"
 
 
-@pytest.mark.parametrize("state", ["not-registered", "disabled"])
-def test_inactive_plugin(
+@pytest.mark.parametrize(
+    ("state", "cause"),
+    [
+        ("missing", "kfx_output_missing"),
+        ("disabled", "kfx_output_disabled"),
+        ("crash", "kfx_output_probe_failed"),
+        ("garbage", "kfx_output_probe_failed"),
+    ],
+)
+def test_inactive_or_unknown_plugin_blocks_export(
     fake: FakeKfxEnv,
     book: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     state: str,
+    cause: str,
 ) -> None:
-    """Stan wtyczki pochodzi z instalacji Calibre wskazanej przez calibre-debug."""
+    """Stan pochodzi z rejestru wybranego calibre; bez aktywnej wtyczki nie ma eksportu."""
     monkeypatch.setenv("FAKE_KFX_PLUGIN", state)
+    out = tmp_path / "out"
     with pytest.raises(ConverterNotFoundError) as info:
-        to_kfx(book, tmp_path / "out", PROFILE)
-    expected = "kfx_output_disabled" if state == "disabled" else "kfx_output_missing"
-    assert getattr(info.value, "cause", None) == expected
+        to_kfx(book, out, PROFILE)
+    assert getattr(info.value, "cause", None) == cause
     assert not fake.argv_file.exists()  # konwersji nie uruchomiono
+    assert not out.exists() or not any(out.iterdir())
 
 
-def test_unknown_plugin_state_warns_and_export_decides(
+def test_probe_timeout_blocks_export(
     fake: FakeKfxEnv, book: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("FAKE_KFX_PLUGIN", "crash")
-    result = to_kfx(book, tmp_path / "out", PROFILE)
-    assert result.success is True
-    assert [w.code for w in result.warnings] == ["plugin_state_unknown"]
+    monkeypatch.setenv("FAKE_KFX_PLUGIN", "hang")
+    monkeypatch.setattr("epubforge.core.kfx_detection.PROBE_TIMEOUT_S", 0.5)
+    with pytest.raises(ConverterNotFoundError) as info:
+        to_kfx(book, tmp_path / "out", PROFILE)
+    assert getattr(info.value, "cause", None) == "kfx_output_probe_timeout"
+    assert not fake.argv_file.exists()
 
 
 def test_source_not_found(fake: FakeKfxEnv, tmp_path: Path) -> None:
@@ -222,25 +306,14 @@ def test_source_not_found(fake: FakeKfxEnv, tmp_path: Path) -> None:
     assert getattr(info.value, "cause", None) == "source_not_found"
 
 
-def test_profile_rejects_kindle_previewer_engine() -> None:
-    with pytest.raises(ValueError, match="kindle-pl-kfx"):
-        KfxOptions(profile="kindle-pl-kfx", engine="kindle-previewer")
+def test_options_validation() -> None:
+    # Dawne spellingi silnika są aliasami — także z nowym profilem.
+    for engine in ("auto", "calibre", "kindle-previewer"):
+        KfxOptions(profile="kindle-pl-kfx", engine=engine)  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="profile"):
         KfxOptions(profile="bogus")  # type: ignore[arg-type]
-
-
-def test_profile_never_falls_back_to_previewer(
-    fake: FakeKfxEnv, book: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Brak wtyczki nie przełącza na bezpośredni Kindle Previewer (w odróżnieniu od auto)."""
-    monkeypatch.setattr(
-        Tools,
-        "kindle_previewer",
-        staticmethod(lambda: Tool("kindle_previewer", Path("/kp3"), "", True)),
-    )
-    monkeypatch.setenv("FAKE_KFX_PLUGIN", "not-registered")
-    with pytest.raises(ConverterNotFoundError):
-        to_kfx(book, tmp_path / "out", KfxOptions(profile="kindle-pl-kfx", engine="auto"))
+    with pytest.raises(ValueError, match="engine"):
+        KfxOptions(engine="ebook-convert")  # type: ignore[arg-type]
 
 
 def test_disabled_hyphenation_skips_workaround(
@@ -303,11 +376,11 @@ def test_prepare_is_idempotent(tmp_path: Path) -> None:
             )
         },
     )
-    options = PrepareOptions(clean_invisible=True, repair_spaces=True)
+    options = PrepareOptions(kindle_pl=True, clean_invisible=True, repair_spaces=True)
     first = tmp_path / "p1.epub"
     second = tmp_path / "p2.epub"
-    prepare_kindle_pl_epub(source, first, options)
-    prepare_kindle_pl_epub(first, second, options)
+    prepare_kfx_epub(source, first, options)
+    prepare_kfx_epub(first, second, options)
     with zipfile.ZipFile(first) as a, zipfile.ZipFile(second) as b:
         assert sorted(a.namelist()) == sorted(b.namelist())
         for name in a.namelist():
@@ -318,7 +391,7 @@ def test_prepare_options_cleanup_and_spaces(tmp_path: Path) -> None:
     source = build_epub(
         tmp_path / "b.epub",
         {
-            "text/ch 1.xhtml": xhtml('<p>a​​​b</p><img src="../img/a%20b.png"/>'),
+            "text/ch 1.xhtml": xhtml('<p>a​​​b nie­zwykły</p><img src="../img/a%20b.png"/>'),
             "img/a b.png": b"\x89PNG",
         },
         manifest=[
@@ -327,8 +400,8 @@ def test_prepare_options_cleanup_and_spaces(tmp_path: Path) -> None:
         ],
     )
     target = tmp_path / "prepared.epub"
-    report = prepare_kindle_pl_epub(
-        source, target, PrepareOptions(hyphenate=False, clean_invisible=True, repair_spaces=True)
+    report = prepare_kfx_epub(
+        source, target, PrepareOptions(clean_invisible=True, repair_spaces=True)
     )
     assert report.invisible_runs_removed == 1
     assert report.renamed == {
@@ -336,42 +409,8 @@ def test_prepare_options_cleanup_and_spaces(tmp_path: Path) -> None:
         "OEBPS/img/a b.png": "OEBPS/img/a_b.png",
     }
     chapter = read_member(target, "OEBPS/text/ch_1.xhtml")
-    assert "<p>ab</p>" in chapter and 'src="../img/a_b.png"' in chapter
+    assert "<p>ab nie­zwykły</p>" in chapter and 'src="../img/a_b.png"' in chapter
     # Bez opcji: nic z tego się nie dzieje.
     plain = tmp_path / "plain.epub"
-    report2 = prepare_kindle_pl_epub(source, plain, PrepareOptions(hyphenate=False))
+    report2 = prepare_kfx_epub(source, plain, PrepareOptions())
     assert report2.renamed == {} and report2.invisible_runs_removed == 0
-
-
-def test_standard_profile_unchanged(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Domyślny profil nie dotyka nowego potoku (zachowane dotychczasowe wywołania)."""
-    import importlib
-
-    to_kfx_module = importlib.import_module("epubforge.converters.to_kfx")
-
-    def boom(*args: object, **kwargs: object) -> ConversionResult:
-        raise AssertionError("profil standard nie może wołać potoku kindle-pl-kfx")
-
-    monkeypatch.setattr(to_kfx_module, "run_kindle_pl_kfx", boom)
-    monkeypatch.setattr(kfx_profile, "run_kindle_pl_kfx", boom)
-    monkeypatch.setattr(Tools, "calibre_kfx_plugin", staticmethod(lambda: True))
-    monkeypatch.setattr(
-        Tools,
-        "calibre_ebook_convert",
-        staticmethod(lambda: Tool("calibre_ebook_convert", Path("/bin/ebook-convert"), "", True)),
-    )
-    seen: list[list[str]] = []
-
-    def fake_run(command: list[str], **kwargs: object) -> object:
-        from epubforge.core.process import ProcessResult
-
-        seen.append(command)
-        return ProcessResult(returncode=0, output="ok")
-
-    monkeypatch.setattr(to_kfx_module, "run_process", fake_run)
-    assert KfxOptions().profile == "standard"
-    result = to_kfx(
-        tmp_path / "b.epub", tmp_path, KfxOptions(engine="calibre", fix_epub_first=False)
-    )
-    assert result.engine == "calibre"
-    assert seen[0][0] == str(Path("/bin/ebook-convert"))

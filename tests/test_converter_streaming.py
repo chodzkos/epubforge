@@ -124,40 +124,26 @@ def test_to_mobi_streaming_kindlegen_moves_output(
 # ── to_kfx_streaming ─────────────────────────────────────────────────────────
 
 
-def test_to_kfx_streaming_calibre_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Silnik calibre: kod 0 → sukces, cel .kfx."""
-    monkeypatch.setattr(
-        kfx_mod, "_resolve_engine", lambda e: ("calibre", _tool("calibre", "/bin/ec"))
-    )
-    monkeypatch.setattr(kfx_mod, "run_command_streaming", lambda *a, **k: ProcessResult(0))
-    result = kfx_mod.to_kfx_streaming(
-        tmp_path / "a.epub",
-        tmp_path / "out",
-        kfx_mod.KfxOptions(engine="calibre", fix_epub_first=False),
-        on_line=_NOOP_LINE,
-    )
-    assert result.success and result.output_path.name == "a.kfx"
+def test_to_kfx_streaming_delegates_to_single_pipeline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Każdy ``engine`` (alias) trafia do jednego potoku KFX Output z sinkami streamingu."""
+    seen: list[tuple[str, object]] = []
 
+    def fake_export(source: Path, target_dir: Path, options: object, **kwargs: object) -> object:
+        seen.append((options.engine, kwargs["on_line"]))  # type: ignore[attr-defined]
+        return "result"
 
-def test_to_kfx_streaming_kp3_moves_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Kindle Previewer 3: plik z katalogu tymczasowego jest przenoszony do celu."""
-    monkeypatch.setattr(
-        kfx_mod, "_resolve_engine", lambda e: ("kindle-previewer", _tool("kp3", "/bin/kp3"))
-    )
-
-    def fake_run(cmd: list[str], on_line: object, *a: object, **k: object) -> ProcessResult:
-        outdir = Path(cmd[cmd.index("-outdir") + 1])
-        (outdir / "a.kfx").write_bytes(b"kfx")
-        return ProcessResult(0)
-
-    monkeypatch.setattr(kfx_mod, "run_command_streaming", fake_run)
-    result = kfx_mod.to_kfx_streaming(
-        tmp_path / "a.epub",
-        tmp_path / "out",
-        kfx_mod.KfxOptions(engine="kindle-previewer", fix_epub_first=False),
-        on_line=_NOOP_LINE,
-    )
-    assert result.success and result.output_path.is_file()
+    monkeypatch.setattr(kfx_mod, "run_kfx_export", fake_export)
+    for engine in ("auto", "calibre", "kindle-previewer"):
+        result = kfx_mod.to_kfx_streaming(
+            tmp_path / "a.epub",
+            tmp_path / "out",
+            kfx_mod.KfxOptions(engine=engine, fix_epub_first=False),
+            on_line=_NOOP_LINE,
+        )
+        assert result == "result"
+    assert seen == [(e, _NOOP_LINE) for e in ("auto", "calibre", "kindle-previewer")]
 
 
 # ── run_epubcheck (wariant przerywalny) ──────────────────────────────────────

@@ -1,16 +1,15 @@
 """Sekcja profilu eksportu KFX (``standard`` / ``kindle-pl-kfx``) zakładki Kindle.
 
-Widżet wyłącznie zbiera wybór użytkownika — logika profilu żyje w
-:mod:`epubforge.converters.kfx_profile`. Profil ``kindle-pl-kfx`` nie ma Kindle
-Previewer jako silnika: zakładka blokuje wtedy ten wybór (sygnał
-:attr:`KfxProfileSection.profile_changed`).
+Widżet wyłącznie zbiera wybór użytkownika — logika żyje w
+:mod:`epubforge.converters.kfx_profile`. Oba profile używają tego samego potoku
+``calibre-debug -r "KFX Output"``; ``kindle-pl-kfx`` dodaje przygotowanie polskiej
+książki. Wyboru silnika KFX nie ma (wtyczka sama uruchamia Kindle Previewer).
 """
 
 from __future__ import annotations
 
 from typing import cast
 
-from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QButtonGroup, QCheckBox, QLabel, QRadioButton, QVBoxLayout, QWidget
 
 from epubforge.converters import KINDLE_PL_KFX
@@ -22,13 +21,13 @@ from epubforge.i18n import _
 class KfxProfileSection(Section):
     """Wybór profilu KFX i opcji profilu ``kindle-pl-kfx``."""
 
-    profile_changed = Signal(str)
-
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(_("Profil KFX"), parent)
         self.profile_group = QButtonGroup(self)
         standard = QRadioButton(_("Standardowy"))
-        standard.setToolTip(_("Dotychczasowy eksport: wybrany silnik KFX bez dodatkowych kroków"))
+        standard.setToolTip(
+            _("calibre-debug + KFX Output, bez dzielenia wyrazów i obejścia językowego")
+        )
         standard.setProperty("profile", "standard")
         standard.setChecked(True)
         polish = QRadioButton(_("kindle-pl-kfx — polska książka (calibre-debug + KFX Output)"))
@@ -46,6 +45,15 @@ class KfxProfileSection(Section):
         self.options_box = self._build_options_box()
         self.add_widget(self.options_box)
         self.options_box.setVisible(False)
+        self.previewer_note = QLabel(
+            _(
+                "Kindle Previewer jest wymagany przez wtyczkę KFX Output, ale jego "
+                "dostępność potwierdza dopiero eksport. Brak wspólnej zależności "
+                "przerywa wsad."
+            )
+        )
+        self.previewer_note.setWordWrap(True)
+        self.add_widget(self.previewer_note)
 
     def _build_options_box(self) -> QWidget:
         """Opcje profilu ``kindle-pl-kfx`` (widoczne tylko dla tego profilu)."""
@@ -64,19 +72,10 @@ class KfxProfileSection(Section):
         )
         self.clean_invisible_check = QCheckBox(_("Usuń serie niewidocznych znaków (3 i więcej)"))
         self.repair_spaces_check = QCheckBox(_("Napraw spacje w nazwach zasobów"))
-        self.previewer_note = QLabel(
-            _(
-                "Kindle Previewer jest wymagany przez wtyczkę KFX Output, ale jego "
-                "dostępność potwierdza dopiero eksport. Brak wspólnej zależności "
-                "przerywa wsad."
-            )
-        )
-        self.previewer_note.setWordWrap(True)
         for widget in (
             self.hyphenate_check,
             self.clean_invisible_check,
             self.repair_spaces_check,
-            self.previewer_note,
         ):
             layout.addWidget(widget)
         return box
@@ -104,9 +103,6 @@ class KfxProfileSection(Section):
         }
 
     def _on_toggled(self, checked: bool) -> None:
-        """Pokazuje opcje profilu i powiadamia zakładkę."""
-        if not checked:
-            return
-        profile = self.profile()
-        self.options_box.setVisible(profile == KINDLE_PL_KFX)
-        self.profile_changed.emit(profile)
+        """Pokazuje opcje profilu ``kindle-pl-kfx`` tylko dla tego profilu."""
+        if checked:
+            self.options_box.setVisible(self.profile() == KINDLE_PL_KFX)

@@ -233,47 +233,17 @@ def test_detect_all_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     assert all(isinstance(t, Tool) for t in tools.values())
 
 
-# ── Wtyczka KFX ─────────────────────────────────────────────────────────────────
-
-
-def test_kfx_plugin_zip_found(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """KFX_Output.zip w katalogu wtyczek → True."""
-    monkeypatch.setattr(detection, "_calibre_plugins_dir", lambda: tmp_path)
-    (tmp_path / "KFX_Output.zip").write_bytes(b"x")
-    assert Tools.calibre_kfx_plugin() is True
-
-
-def test_kfx_plugin_glob_found(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Plik pasujący do 'KFX Output*' → True."""
-    monkeypatch.setattr(detection, "_calibre_plugins_dir", lambda: tmp_path)
-    (tmp_path / "KFX Output v2.zip").write_bytes(b"x")
-    assert Tools.calibre_kfx_plugin() is True
-
-
-def test_kfx_plugin_absent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Pusty katalog wtyczek → False."""
-    monkeypatch.setattr(detection, "_calibre_plugins_dir", lambda: tmp_path)
-    assert Tools.calibre_kfx_plugin() is False
-
-
-def test_kfx_plugin_dir_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Nieistniejący katalog wtyczek → False."""
-    monkeypatch.setattr(detection, "_calibre_plugins_dir", lambda: tmp_path / "brak")
-    assert Tools.calibre_kfx_plugin() is False
-
-
 # ── Cache w config.json ─────────────────────────────────────────────────────────
 
 
 @pytest.fixture
 def no_tools(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Wszystkie narzędzia niewykryte, wtyczka KFX nieobecna."""
+    """Wszystkie narzędzia niewykryte."""
     monkeypatch.setattr(detection, "_find_executable", lambda names, dirs: None)
-    monkeypatch.setattr(Tools, "calibre_kfx_plugin", staticmethod(lambda: False))
 
 
 def test_detect_with_cache_writes(tmp_path: Path, no_tools: None) -> None:
-    """Pierwsza detekcja zapisuje cache z timestampem i statusem wtyczki."""
+    """Pierwsza detekcja zapisuje cache z timestampem (bez zgadywania stanu wtyczki z ZIP-a)."""
     cfg = tmp_path / "config.json"
     tools = detect_with_cache(cfg, force=True)
     assert set(tools) == {
@@ -294,7 +264,7 @@ def test_detect_with_cache_writes(tmp_path: Path, no_tools: None) -> None:
     }
     saved = load_config(cfg)
     assert "last_detected" in saved
-    assert saved["kfx_plugin"] is False
+    assert "kfx_plugin" not in saved
     assert "pandoc" in saved["tools"]
 
 
@@ -304,7 +274,6 @@ def test_detect_with_cache_uses_fresh_cache(
     """Świeży cache jest używany — detect_all NIE jest wywoływane ponownie."""
     cfg = tmp_path / "config.json"
     monkeypatch.setattr(detection, "_find_executable", lambda names, dirs: None)
-    monkeypatch.setattr(Tools, "calibre_kfx_plugin", staticmethod(lambda: False))
     detect_with_cache(cfg, force=True)
 
     def fail() -> dict[str, Tool]:
@@ -344,7 +313,6 @@ def test_fresh_cache_reprobes_unavailable_tool(
     monkeypatch.setattr(
         detection, "_detect_epubcheck", lambda override=None: Tool("epubcheck", None, "", False)
     )
-    monkeypatch.setattr(Tools, "calibre_kfx_plugin", staticmethod(lambda: False))
     detect_with_cache(cfg, force=True)
     assert load_config(cfg)["tools"]["pandoc"]["available"] is False
 
@@ -378,7 +346,6 @@ def test_fresh_cache_keeps_positives_without_reprobe(
     monkeypatch.setattr(
         detection, "_detect_epubcheck", lambda override=None: Tool("epubcheck", found, "5", True)
     )
-    monkeypatch.setattr(Tools, "calibre_kfx_plugin", staticmethod(lambda: False))
     detect_with_cache(cfg, force=True)
 
     # Każde dotknięcie detektora teraz rzuca — dowód, że pozytywów NIE re-sondujemy.
@@ -398,7 +365,6 @@ def test_manual_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     """Ręczny override ścieżki z config jest stosowany."""
     monkeypatch.setattr(detection.shutil, "which", lambda _name: None)
     monkeypatch.setattr(detection, "_find_executable", lambda names, dirs: None)
-    monkeypatch.setattr(Tools, "calibre_kfx_plugin", staticmethod(lambda: False))
     monkeypatch.setattr("chodzkos_detection.tools.subprocess.run", _fake_run(stdout="custom 1.0"))
     custom = tmp_path / "my-pandoc"
     custom.write_text("#!/bin/sh\n", encoding="utf-8")

@@ -1,4 +1,4 @@
-"""Sekcje wyboru silnika (KFX, MOBI/AZW3) zakładki Kindle."""
+"""Sekcja wyboru silnika MOBI/AZW3 zakładki Kindle (KFX ma jeden potok — bez wyboru)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QRadioButton, QWidget
 
-from epubforge.gui.tabs.kfx_texts import kindlegen_warning, kp3_warning
+from epubforge.gui.tabs.kfx_texts import kindlegen_warning
 from epubforge.gui.widgets import Section
 from epubforge.i18n import _
 
@@ -49,31 +49,6 @@ class EngineSection(Section):
         self.warning = QLabel(warning_text)
         self.warning.setWordWrap(True)
         self.add_widget(self.warning)
-
-
-def kfx_engine_section() -> EngineSection:
-    """Sekcja silników KFX: Calibre + KFX Output (zalecane) i KP3 (eksperymentalne)."""
-    return EngineSection(
-        _("Silnik KFX"),
-        [
-            EngineChoice(
-                "calibre",
-                _("Calibre + wtyczka KFX"),
-                _("ZALECANE"),
-                _("Zalecany silnik KFX — Calibre z wtyczką KFX Output"),
-            ),
-            EngineChoice(
-                "kindle-previewer",
-                "Kindle Previewer 3",
-                _("EKSPERYMENTALNE - wrażliwe na formatowanie"),
-                _(
-                    "Eksperymentalny silnik KFX — wrażliwy na nieidealny EPUB. "
-                    "Preferuj Calibre + wtyczkę KFX Output."
-                ),
-            ),
-        ],
-        kp3_warning(),
-    )
 
 
 def mobi_engine_section() -> EngineSection:

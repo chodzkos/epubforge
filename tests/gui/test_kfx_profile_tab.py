@@ -31,11 +31,8 @@ def test_profile_defaults_to_standard(qtbot: QtBot) -> None:
     assert isinstance(tab.log_view, LogView)
 
 
-def test_selecting_kindle_pl_kfx_builds_options_and_locks_engine(qtbot: QtBot) -> None:
+def test_selecting_kindle_pl_kfx_builds_options(qtbot: QtBot) -> None:
     tab = _tab(qtbot)
-    for button in tab.kfx_engine_group.buttons():
-        if button.property("engine") == "kindle-previewer":
-            button.setChecked(True)
     tab.profile_section.set_profile("kindle-pl-kfx")
     tab.profile_section.clean_invisible_check.setChecked(True)
     tab.profile_section.repair_spaces_check.setChecked(True)
@@ -43,23 +40,18 @@ def test_selecting_kindle_pl_kfx_builds_options_and_locks_engine(qtbot: QtBot) -
 
     options = tab._build_options_obj()
     assert options == KfxOptions(
-        engine="calibre",
         fix_epub_first=True,
         profile="kindle-pl-kfx",
         hyphenate=False,
         clean_invisible=True,
         repair_spaces=True,
     )
-    # Brak Kindle Previewer jako silnika w tym profilu.
-    kp3 = next(
-        b for b in tab.kfx_engine_group.buttons() if b.property("engine") == "kindle-previewer"
-    )
-    assert kp3.isEnabled() is False
     assert tab.profile_section.options_box.isHidden() is False
-    assert "Kindle Previewer" in tab.profile_section.previewer_note.text()
+    assert tab.profile_section.previewer_note.isHidden() is False
 
     tab.profile_section.set_profile("standard")
-    assert kp3.isEnabled() is True
+    assert tab.profile_section.options_box.isHidden() is True
+    assert tab._build_options_obj() == KfxOptions()
 
 
 def test_worker_stops_batch_on_common_dependency(
@@ -117,3 +109,33 @@ def test_worker_continues_after_individual_failure(
     assert result == (1, 2)
     errors = [t for t, level in lines if level == "err"]
     assert any(CAUSE_NO_OUTPUT in t for t in errors)
+
+
+def test_recipe_worker_stops_on_shared_dependency(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from epubforge.gui.tabs import fixer as fixer_module
+    from epubforge.recipes import Recipe
+
+    calls: list[Path] = []
+
+    def fake_run_recipe(recipe: object, path: Path, *args: object, **kwargs: object) -> tuple:
+        calls.append(path)
+        if path.name == "bad.epub":
+            raise KfxExportError("zła książka", cause=CAUSE_NO_OUTPUT)
+        raise KfxDependencyError("brak wtyczki", cause=CAUSE_KFX_OUTPUT_MISSING)
+
+    monkeypatch.setattr(fixer_module, "run_recipe", fake_run_recipe)
+    lines: list[tuple[str, str]] = []
+    files = [tmp_path / "bad.epub", tmp_path / "b1.epub", tmp_path / "b2.epub"]
+    result = fixer_module._run_recipe_worker(
+        lambda text, level: lines.append((text, level)),
+        lambda c, t: None,
+        Recipe(name="r", description="", steps=(), path=tmp_path / "r.toml"),
+        files,
+    )
+    assert result == (0, 3)
+    assert calls == files[:2]  # błąd książki nie przerywa, wspólna zależność tak
+    text = "\n".join(t for t, _level in lines)
+    assert CAUSE_KFX_OUTPUT_MISSING in text
+    assert "pominięto plików: 1" in text

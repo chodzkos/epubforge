@@ -180,17 +180,6 @@ def _make_tool(
     return Tool(name=name, path=path, version=probe["version"], available=probe["available"])
 
 
-def _calibre_plugins_dir() -> Path:
-    """Zwraca katalog wtyczek Calibre dla bieżącego systemu."""
-    if sys.platform == "win32":
-        base = Path(os.environ.get("APPDATA") or Path.home()) / "calibre"
-    elif sys.platform == "darwin":
-        base = Path.home() / "Library" / "Preferences" / "calibre"
-    else:
-        base = Path.home() / ".config" / "calibre"
-    return base / "plugins"
-
-
 def _parse_java_major(version_line: str) -> int | None:
     """Wyciąga główny numer wersji z linii ``java -version``.
 
@@ -588,16 +577,6 @@ class Tools:
         )
 
     @staticmethod
-    def calibre_kfx_plugin() -> bool:
-        """Sprawdza, czy w katalogu wtyczek Calibre jest wtyczka KFX Output."""
-        plugins_dir = _calibre_plugins_dir()
-        if not plugins_dir.is_dir():
-            return False
-        if (plugins_dir / "KFX_Output.zip").is_file():
-            return True
-        return any(plugins_dir.glob("KFX Output*"))
-
-    @staticmethod
     def detect_all(
         epubcheck_jar: Path | None = None, java_path: Path | None = None
     ) -> dict[str, Tool]:
@@ -647,7 +626,7 @@ def _tool_from_dict(data: dict[str, object]) -> Tool:
     )
 
 
-def _override_tool(name: str, path: Path) -> Tool:
+def override_tool(name: str, path: Path) -> Tool:
     """Buduje :class:`Tool` z ręcznie wskazanej ścieżki (z detekcją wersji per typ).
 
     ``java`` i ``epubcheck`` mają własne ustalanie wersji/dostępności (Java ≥ 11,
@@ -674,7 +653,7 @@ def _apply_overrides(tools: dict[str, Tool], overrides: dict[str, object]) -> No
     for name, raw in overrides.items():
         if name not in tools or not isinstance(raw, str) or not raw:
             continue
-        tools[name] = _override_tool(name, Path(raw))
+        tools[name] = override_tool(name, Path(raw))
 
 
 def _cache_is_fresh(config: Config, max_age: timedelta) -> bool:
@@ -753,14 +732,13 @@ def _save_detection(
     jar_override: Path | None,
     java_override: Path | None,
 ) -> None:
-    """Utrwala wynik detekcji: narzędzia + override'y ścieżek + status KFX + timestamp."""
+    """Utrwala wynik detekcji: narzędzia + override'y ścieżek + timestamp."""
     config["tools"] = {name: _tool_to_dict(tool) for name, tool in tools.items()}
     # Zachowaj ręcznie wskazane ścieżki między detekcjami (cache jest nadpisywany).
     if jar_override is not None:
         config["tools"][_EPUBCHECK_JAR_KEY] = str(jar_override)
     if java_override is not None:
         config["tools"][_JAVA_EXE_KEY] = str(java_override)
-    config["kfx_plugin"] = Tools.calibre_kfx_plugin()
     # ZAWSZE UTC z offsetem (aware) — spójne z polityką odczytu w _cache_is_fresh.
     config["last_detected"] = datetime.now(timezone.utc).isoformat()
     save_config(path, config)
@@ -776,7 +754,7 @@ def detect_with_cache(
 
     Jeśli cache jest świeży (młodszy niż ``max_age``) i nie wymuszono detekcji,
     wynik jest czytany z konfiguracji. W przeciwnym razie uruchamiana jest pełna
-    detekcja, a wynik (wraz z ``last_detected`` i statusem wtyczki KFX) zapisany.
+    detekcja, a wynik (wraz z ``last_detected``) zapisany.
     Ręczne nadpisania ścieżek z sekcji ``overrides`` są stosowane zawsze.
 
     Args:

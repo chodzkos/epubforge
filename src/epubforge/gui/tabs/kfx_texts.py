@@ -14,16 +14,6 @@ def format_tooltip(value: str) -> str:
     return _("KFX — nowoczesny format Kindle (Calibre + wtyczka KFX Output)")
 
 
-def kp3_warning() -> str:
-    """Zwraca ostrzeżenie dla Kindle Previewer 3."""
-    return _(
-        "Kindle Previewer 3 jest eksperymentalny i bardziej wrażliwy na błędy EPUB. "
-        "Przed konwersją usuń niestandardowe fonty, uprość CSS, unikaj wymuszonych "
-        "marginesów i zostaw włączoną naprawę EPUB. Jeśli konwersja się nie powiedzie, "
-        "wróć do silnika Calibre + wtyczka KFX Output."
-    )
-
-
 def kindlegen_warning() -> str:
     """Zwraca ostrzeżenie dla kindlegen."""
     return _(

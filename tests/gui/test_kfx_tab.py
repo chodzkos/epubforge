@@ -30,44 +30,31 @@ def _select(group: object, prop: str, value: str) -> None:
             button.setChecked(True)
 
 
-def test_kfx_creates_with_calibre_default(qtbot: QtBot) -> None:
-    """Zakładka startuje z Calibre jako domyślnym silnikiem KFX."""
+def test_kfx_has_single_pipeline_without_engine_choice(qtbot: QtBot) -> None:
+    """KFX nie ma wyboru silnika — zawsze calibre-debug + KFX Output (bez KP3)."""
     tab = KfxTab(tools=_tools())
     qtbot.addWidget(tab)
     assert tab.file_list.files() == []
-    assert tab._kfx_engine() == "calibre"
     assert tab.fix_epub_check.isChecked() is True
-    assert tab.kp3_warning.isHidden() is True
-
-
-def test_kfx_kp3_warning_and_options(qtbot: QtBot) -> None:
-    """Wybór KP3 buduje KfxOptions i pokazuje ostrzeżenie z poradami."""
-    tab = KfxTab(tools=_tools())
-    qtbot.addWidget(tab)
-
-    _select(tab.kfx_engine_group, "engine", "kindle-previewer")
+    assert not hasattr(tab, "kfx_engine_group")
+    assert not hasattr(tab, "kp3_warning")
     tab.fix_epub_check.setChecked(False)
-
     opts = tab._build_options_obj()
-    assert isinstance(opts, KfxOptions)
-    assert opts.engine == "kindle-previewer"
-    assert opts.fix_epub_first is False
-    assert tab.kp3_warning.isHidden() is False
-    assert "niestandardowe fonty" in tab.kp3_warning.text()
-    assert "uprość CSS" in tab.kp3_warning.text()
+    assert opts == KfxOptions(fix_epub_first=False)
+    assert "Kindle Previewer" in tab.profile_section.previewer_note.text()
 
 
 def test_kfx_format_switch_shows_mobi_engine(qtbot: QtBot) -> None:
-    """Wybór formatu MOBI pokazuje sekcję silnika MOBI i chowa KFX."""
+    """Wybór formatu MOBI pokazuje sekcję silnika MOBI i chowa profil KFX."""
     tab = KfxTab(tools=_tools())
     qtbot.addWidget(tab)
 
-    assert tab.kfx_engine_section.isHidden() is False
+    assert tab.profile_section.isHidden() is False
     assert tab.mobi_engine_section.isHidden() is True
 
     _select(tab.format_group, "fmt", "mobi")
     assert tab.mobi_engine_section.isHidden() is False
-    assert tab.kfx_engine_section.isHidden() is True
+    assert tab.profile_section.isHidden() is True
     assert "MOBI" in tab.convert_button.text()
 
 

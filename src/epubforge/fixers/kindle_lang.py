@@ -7,10 +7,12 @@ Obejście, stosowane WYŁĄCZNIE na tymczasowej kopii EPUB-a przed eksportem:
 * ``body`` dostaje ``lang="en"`` i ``xml:lang="en"`` (``html`` też, jeśli był polski);
 * powtarzane polskie znaczniki (``pl``/``pl-PL``/…) są normalizowane — zbędne
   usuwane, a wewnątrz obcego fragmentu jawnie zamieniane na ``en``;
-* fragmenty obcojęzyczne (np. ``<div lang="de">`` z zagnieżdżonymi ``<p>``)
-  zachowują atrybuty i są dzielone WŁASNYM słownikiem Pyphen; ogony (``tail``)
-  wracają do języka rodzica;
-* istniejące miękkie łączniki zostają (słowo z U+00AD nie jest dzielone ponownie);
+* miękkie łączniki dostaje WYŁĄCZNIE tekst polski — fragmenty obcojęzyczne (np.
+  ``<blockquote xml:lang="de">`` z zagnieżdżonymi ``<p>``) zachowują atrybuty i treść
+  bez zmian (zachowawczo, bez słowników obcych języków); ogony (``tail``) wracają do
+  języka rodzica i są dzielone, jeśli ten jest polski;
+* istniejące miękkie łączniki zostają (słowo z U+00AD nie jest dzielone ponownie) —
+  wstawianie robi :func:`epubforge.fixers.hyphenator.hyphenate_text`;
 * efektywne ``hyphens: manual`` (styl osadzony jako ostatni w ``head``) zastępuje
   wcześniejszą regułę ``hyphens: auto`` dodaną przez fixer EpubForge;
 * ``dc:language`` w OPF NIE jest zmieniany (sklep/słownik nadal widzą polski).
@@ -27,7 +29,6 @@ import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast
 from urllib.parse import urldefrag
 
 import pyphen
@@ -36,7 +37,7 @@ from lxml import etree
 from epubforge.core import Epub, ManifestItem
 from epubforge.core._xml_safe import parse_untrusted, parse_untrusted_document, serialize_document
 from epubforge.core.publication_href import read_publication_member, resolve_publication_member
-from epubforge.fixers.hyphenator import CSS_HYPHENATION_RULE, SOFT_HYPHEN
+from epubforge.fixers.hyphenator import CSS_HYPHENATION_RULE, hyphenate_text
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ _XHTML_NS = "http://www.w3.org/1999/xhtml"
 _DC_NS = "http://purl.org/dc/elements/1.1/"
 _HTML_MEDIA_TYPES = {"application/xhtml+xml", "text/html"}
 _CSS_MEDIA_TYPES = {"text/css"}
-_WORD_RE = re.compile(r"(?:[^\W\d_]|­)+", re.UNICODE)
+_POLISH_DICTIONARY = "pl_PL"
 _DEFAULT_SKIP_TAGS = frozenset({"code", "pre", "kbd", "samp", "var", "tt"})
 _ALWAYS_SKIP_TAGS = frozenset({"head", "title", "style", "script"})
 _HEADER_TAGS = frozenset({"h1", "h2", "h3"})
@@ -65,13 +66,11 @@ class KindleLangOptions:
     """Opcje obejścia językowego.
 
     Attributes:
-        hyphenate: ``False`` wyłącza CAŁE obejście (bez dzielenia ``en`` nic nie daje).
         min_word_length: minimalna długość słowa do dzielenia.
         skip_headers: pomijaj ``h1``, ``h2`` i ``h3`` przy dzieleniu.
         skip_tags: tagi, których tekstu nie dzielimy.
     """
 
-    hyphenate: bool = True
     min_word_length: int = 5
     skip_headers: bool = True
     skip_tags: frozenset[str] = _DEFAULT_SKIP_TAGS
@@ -79,12 +78,10 @@ class KindleLangOptions:
 
 @dataclass
 class KindleLangReport:
-    """Raport obejścia: zmienione dokumenty, użyte i brakujące słowniki."""
+    """Raport obejścia: liczba zmienionych dokumentów i usuniętych reguł CSS."""
 
     documents_changed: int = 0
     css_rules_removed: int = 0
-    languages: set[str] = field(default_factory=set)
-    missing_dictionaries: set[str] = field(default_factory=set)
 
 
 def is_polish(lang: str | None) -> bool:
@@ -105,49 +102,27 @@ def book_language(epub: Epub) -> str:
     return ""
 
 
-class _Dictionaries:
-    """Leniwy cache słowników Pyphen per język (z rejestrem braków)."""
-
-    def __init__(self, report: KindleLangReport) -> None:
-        self._cache: dict[str, pyphen.Pyphen | None] = {}
-        self._report = report
-
-    def get(self, lang: str) -> pyphen.Pyphen | None:
-        key = lang.strip().lower().replace("_", "-")
-        if key not in self._cache:
-            self._cache[key] = self._load(key)
-        return self._cache[key]
-
-    def _load(self, key: str) -> pyphen.Pyphen | None:
-        candidates = [key.replace("-", "_"), key.split("-")[0]]
-        for candidate in candidates:
-            fallback = pyphen.language_fallback(candidate)
-            if fallback:
-                self._report.languages.add(key)
-                return pyphen.Pyphen(lang=fallback)
-        self._report.missing_dictionaries.add(key)
-        return None
-
-
 @dataclass
 class _Context:
     """Stan przejścia jednego dokumentu."""
 
     options: KindleLangOptions
-    dictionaries: _Dictionaries
+    dictionary: pyphen.Pyphen = field(
+        default_factory=lambda: pyphen.Pyphen(lang=_POLISH_DICTIONARY)
+    )
 
 
-def apply_kindle_pl_workaround(epub: Epub, options: KindleLangOptions) -> KindleLangReport:
+def apply_kindle_pl_workaround(
+    epub: Epub, options: KindleLangOptions | None = None
+) -> KindleLangReport:
     """Stosuje obejście językowe Kindle do dokumentów XHTML i arkuszy CSS otwartego EPUB-a.
 
     Wołający odpowiada za warunek „książka jest polska" (patrz :func:`book_language`).
     Zmiany trafiają do bufora :class:`Epub` — utrwalenie należy do wywołującego.
     """
     report = KindleLangReport()
-    if not options.hyphenate:
-        return report
     default_lang = book_language(epub) or "pl"
-    context = _Context(options, _Dictionaries(report))
+    context = _Context(options if options is not None else KindleLangOptions())
     for item in _items(epub, _HTML_MEDIA_TYPES, {".xhtml", ".html", ".htm"}):
         path = _member_path(epub, item)
         original = read_publication_member(epub, path)
@@ -197,7 +172,7 @@ def _walk(
     blocked: bool,
     context: _Context,
 ) -> None:
-    """Rekurencyjnie normalizuje języki i dzieli tekst/ogony właściwym słownikiem."""
+    """Rekurencyjnie normalizuje języki i dzieli WYŁĄCZNIE polski tekst/ogony."""
     tag = _local_name(element)
     own = _own_source_lang(element)
     src = own or src_parent
@@ -206,15 +181,16 @@ def _walk(
     blocked_here = blocked or tag in _ALWAYS_SKIP_TAGS or tag in context.options.skip_tags
     if context.options.skip_headers and tag in _HEADER_TAGS:
         blocked_here = True
-    dictionary = None if blocked_here else context.dictionaries.get(src)
+    hyphenate_here = not blocked_here and is_polish(src)
+    min_length = context.options.min_word_length
 
-    if element.text and dictionary is not None:
-        element.text = _hyphenate_text(element.text, dictionary, context.options.min_word_length)
+    if element.text and hyphenate_here:
+        element.text = hyphenate_text(element.text, context.dictionary, min_length)
     for child in element:
         if isinstance(child.tag, str):
             _walk(child, src, out, blocked_here, context)
-        if child.tail and dictionary is not None:
-            child.tail = _hyphenate_text(child.tail, dictionary, context.options.min_word_length)
+        if child.tail and hyphenate_here:
+            child.tail = hyphenate_text(child.tail, context.dictionary, min_length)
 
 
 def _own_source_lang(element: etree._Element) -> str | None:
@@ -257,18 +233,6 @@ def _set_kindle_lang(element: etree._Element, source_lang: str) -> None:
     element.set("lang", KINDLE_LANG)
     element.set(_XML_LANG, KINDLE_LANG)
     element.set(LANG_MARKER_ATTR, source_lang)
-
-
-def _hyphenate_text(text: str, dictionary: pyphen.Pyphen, min_word_length: int) -> str:
-    """Dzieli słowa; słowa z istniejącym U+00AD zostają bez zmian (idempotencja)."""
-
-    def replace(match: re.Match[str]) -> str:
-        word = match.group(0)
-        if SOFT_HYPHEN in word or len(word) < min_word_length:
-            return word
-        return cast(str, dictionary.inserted(word, hyphen=SOFT_HYPHEN))
-
-    return _WORD_RE.sub(replace, text)
 
 
 def _ensure_manual_hyphens_style(root: etree._Element) -> None:

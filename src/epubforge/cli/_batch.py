@@ -7,7 +7,7 @@ import difflib
 import time
 import zipfile
 from collections.abc import Callable, Sequence
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeAlias
@@ -23,9 +23,20 @@ from epubforge.core.textutil import decode_text, resolve_internal_path
 from epubforge.i18n import _
 
 BatchHandler: TypeAlias = Callable[[Path, object], str]
-BatchResult: TypeAlias = tuple[str, bool, str, float]
+# (ścieżka, ok, komunikat, sekundy, przerwać wsad)
+BatchResult: TypeAlias = tuple[str, bool, str, float, bool]
 
 _DIFF_LINE_LIMIT = 40
+EXIT_BATCH_ABORTED = 2
+
+
+class BatchAbortError(RuntimeError):
+    """Błąd wspólnej zależności — kolejne pliki wsadu i tak by się nie udały.
+
+    Handler zgłasza go zamiast zwykłego wyjątku; runner kończy wsad, pomija
+    nierozpoczęte pliki i zwraca :data:`EXIT_BATCH_ABORTED`. Błąd pojedynczej
+    książki (dowolny inny wyjątek) nie przerywa pozostałych.
+    """
 
 
 @dataclass(frozen=True)
@@ -55,12 +66,25 @@ def run_batch(
     handler: BatchHandler,
     payload: object,
 ) -> int:
-    """Uruchamia handler dla unikalnych plików i drukuje raport zbiorczy."""
+    """Uruchamia handler dla unikalnych plików i drukuje raport zbiorczy.
+
+    Returns:
+        0 — wszystko OK; 1 — błąd co najmniej jednego pliku; 2 — wsad przerwany
+        błędem wspólnej zależności (:class:`BatchAbortError`).
+    """
     unique_paths = _deduplicate_paths(paths)
     tasks = [BatchTask(path=path, handler=handler, payload=payload) for path in unique_paths]
     results = _run_tasks(tasks, jobs=max(1, jobs))
     _print_results(results)
-    return 1 if any(not ok for _path, ok, _message, _seconds in results) else 0
+    if any(result[4] for result in results):
+        skipped = len(tasks) - len(results)
+        Console(stderr=True).print(
+            _("Przerwano wsad — pominięto plików: {n}").format(n=skipped),
+            markup=False,
+            highlight=False,
+        )
+        return EXIT_BATCH_ABORTED
+    return 1 if any(not result[1] for result in results) else 0
 
 
 def format_dry_run(epub: Epub, *, diff_full: bool) -> str:
@@ -111,16 +135,34 @@ def _run_batch_worker(task: BatchTask) -> BatchResult:
     try:
         message = task.handler(task.path, task.payload)
     except Exception as exc:
-        return (str(task.path), False, _("Błąd: {error}").format(error=exc), _elapsed(start))
-    return (str(task.path), True, message, _elapsed(start))
+        error = _("Błąd: {error}").format(error=exc)
+        return (str(task.path), False, error, _elapsed(start), isinstance(exc, BatchAbortError))
+    return (str(task.path), True, message, _elapsed(start), False)
 
 
 def _run_tasks(tasks: Sequence[BatchTask], *, jobs: int) -> list[BatchResult]:
-    """Uruchamia prace sekwencyjnie albo w puli procesów."""
+    """Uruchamia prace sekwencyjnie albo w puli; po :class:`BatchAbortError` nie startuje nowych.
+
+    Zwraca wyniki tylko prac, które się wykonały (w kolejności wejścia).
+    """
+    results: list[BatchResult] = []
     if jobs == 1 or len(tasks) <= 1:
-        return [_run_batch_worker(task) for task in tasks]
+        for task in tasks:
+            results.append(_run_batch_worker(task))
+            if results[-1][4]:
+                break
+        return results
     with ProcessPoolExecutor(max_workers=jobs) as executor:
-        return list(executor.map(_run_batch_worker, tasks))
+        futures: list[Future[BatchResult]] = [
+            executor.submit(_run_batch_worker, task) for task in tasks
+        ]
+        aborted = False
+        for future in futures:
+            if aborted and future.cancel():
+                continue
+            results.append(future.result())
+            aborted = aborted or results[-1][4]
+    return results
 
 
 def _print_results(results: Sequence[BatchResult]) -> None:
@@ -130,11 +172,11 @@ def _print_results(results: Sequence[BatchResult]) -> None:
     table.add_column(_("Plik"))
     table.add_column(_("Status"))
     table.add_column(_("Czas"), justify="right")
-    for path, ok, _message, seconds in results:
+    for path, ok, _message, seconds, _abort in results:
         status = Text(_("OK") if ok else _("FAIL"), style="green" if ok else "red")
         table.add_row(path, status, f"{seconds:.2f}s")
     console.print(table)
-    for _path, _ok, message, _seconds in results:
+    for _path, _ok, message, _seconds, _abort in results:
         if message:
             console.print(message, markup=False, highlight=False, soft_wrap=True)
 

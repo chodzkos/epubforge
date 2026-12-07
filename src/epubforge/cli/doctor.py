@@ -105,7 +105,7 @@ def run(args: argparse.Namespace) -> int:
 
 
 def _kfx_environment(tools: dict[str, Tool]) -> KfxEnvironment:
-    """Stan środowiska ``kindle-pl-kfx`` (z mapy detekcji, brakujące — na żywo)."""
+    """Stan eksportu KFX — ten sam ``calibre-debug`` (z override'ami) co przy eksporcie."""
     return probe_kfx_environment(
         calibre_debug=tools.get("calibre_debug"),
         previewer_hint=tools.get("kindle_previewer"),
@@ -114,7 +114,7 @@ def _kfx_environment(tools: dict[str, Tool]) -> KfxEnvironment:
 
 def _kfx_table(kfx: KfxEnvironment) -> Table:
     """Tabela tekstowa: calibre-debug, wtyczka KFX Output, Kindle Previewer (uczciwie)."""
-    table = Table(title=_("Eksport KFX (profil kindle-pl-kfx)"))
+    table = Table(title=_("Eksport KFX (calibre-debug + KFX Output)"))
     table.add_column(_("Element"))
     table.add_column(_("Status"))
     table.add_column(_("Szczegóły"))
@@ -126,17 +126,24 @@ def _kfx_table(kfx: KfxEnvironment) -> Table:
     )
     plugin = kfx.plugin
     plugin_icon = "✅" if plugin.active else "❌"
-    table.add_row(
-        "KFX Output",
-        f"{plugin_icon} {plugin.state}",
-        str(plugin.path) if plugin.path is not None else (plugin.detail or "—"),
-    )
+    version = f" {plugin.version}" if plugin.version else ""
+    details = " ".join(part for part in (plugin.detail, plugin.hint) if part) or "—"
+    table.add_row("KFX Output", f"{plugin_icon} {plugin.state}{version}", details)
     hint = kfx.previewer_hint
+    env = kfx.previewer_environment
+    inherited = ", ".join(f"{name}={value}" for name, value in env.items() if value)
+    location = str(hint.path) if hint.available and hint.path is not None else "—"
     table.add_row(
         "Kindle Previewer",
         "❔ " + _("nieznany do czasu eksportu"),
-        str(hint.path) if hint.available and hint.path is not None else "—",
+        f"{location}; {inherited}" if inherited else location,
     )
+    verdict = (
+        "❔ " + _("nieznana — Previewer potwierdzi dopiero eksport")
+        if kfx.prerequisites_met
+        else "❌ " + _("zablokowana")
+    )
+    table.add_row(_("Gotowość eksportu"), verdict, "")
     return table
 
 

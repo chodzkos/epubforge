@@ -25,6 +25,7 @@ from epubforge.core.streaming import (
     level_for_line,
     run_subprocess_streaming,
 )
+from epubforge.i18n import _
 
 __all__ = [
     "CREATE_NO_WINDOW",
@@ -34,6 +35,7 @@ __all__ = [
     "ProcessResult",
     "ShouldCancel",
     "Worker",
+    "emit_dependency_abort",
     "level_for_line",
     "run_subprocess_streaming",
 ]
@@ -140,3 +142,12 @@ def _accepts_should_cancel(fn: Callable[..., Any]) -> bool:
         return "should_cancel" in inspect.signature(fn).parameters
     except (TypeError, ValueError):
         return False
+
+
+def emit_dependency_abort(emit_line: EmitLine, exc: Exception, *, skipped: int) -> None:
+    """Loguje brak wspólnej zależności (np. KFX Output) i liczbę pominiętych plików wsadu."""
+    cause = getattr(exc, "cause", "dependency_missing")
+    emit_line(
+        _("BŁĄD wspólnej zależności [{cause}]: {error}").format(cause=cause, error=exc), "err"
+    )
+    emit_line(_("Przerwano wsad — pominięto plików: {n}").format(n=skipped), "warn")

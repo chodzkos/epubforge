@@ -31,10 +31,9 @@ from epubforge.core.publication_href import (
     read_publication_member,
     resolve_publication_member,
 )
-
-# ── Klucze reguł (stabilne — używane w raporcie, CLI i GUI) ──────────────────────
 from epubforge.fixers.invisible_chars import clean_invisible_runs
 
+# ── Klucze reguł (stabilne — używane w raporcie, CLI i GUI) ──────────────────────
 RULE_INVISIBLE = "clean_invisible"
 RULE_QUOTES = "fix_quotes"
 RULE_DASHES = "fix_dashes"

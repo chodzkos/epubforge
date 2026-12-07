@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 
 from epubforge.converters import upgrade_to_epub3
 from epubforge.core import Epub, Tool, Tools
+from epubforge.core.exceptions import ConverterNotFoundError
 from epubforge.fixers import (
     CssFixOptions,
     FontReport,
@@ -59,7 +60,13 @@ from epubforge.gui.widgets import (
     file_list_texts,
     make_scrollable,
 )
-from epubforge.gui.workers import CREATE_NO_WINDOW, EmitLine, EmitProgress, Worker
+from epubforge.gui.workers import (
+    CREATE_NO_WINDOW,
+    EmitLine,
+    EmitProgress,
+    Worker,
+    emit_dependency_abort,
+)
 from epubforge.i18n import _, ngettext
 from epubforge.recipes import Recipe, RecipeError, discover_recipes, run_recipe
 
@@ -968,7 +975,11 @@ def _run_recipe_worker(
     recipe: Recipe,
     files: list[Path],
 ) -> tuple[int, int]:
-    """Uruchamia recepturę na plikach po kolei w wątku roboczym."""
+    """Uruchamia recepturę na plikach po kolei w wątku roboczym.
+
+    Brak wspólnej zależności (``ConverterNotFoundError``, np. wtyczka KFX Output)
+    przerywa wsad; błąd pojedynczej książki nie zatrzymuje pozostałych.
+    """
     succeeded = 0
     total = len(files)
     for index, path in enumerate(files, start=1):
@@ -976,6 +987,10 @@ def _run_recipe_worker(
         emit_line(f"→ {path.name}", "cmd")
         try:
             outputs = run_recipe(recipe, path, path.parent, lambda line: emit_line(line, "info"))
+        except ConverterNotFoundError as exc:
+            logger.warning("Brak wspólnej zależności receptury %s: %s", recipe.name, exc)
+            emit_dependency_abort(emit_line, exc, skipped=total - index)
+            break
         except Exception as exc:
             logger.exception("Nie udało się uruchomić receptury %s dla %s", recipe.name, path)
             emit_line(_("BŁĄD: {error}").format(error=exc), "err")

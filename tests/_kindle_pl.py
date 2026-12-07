@@ -1,15 +1,20 @@
-"""Wspólne helpery testów profilu ``kindle-pl-kfx``.
+"""Wspólne helpery testów eksportu KFX.
 
 * :func:`build_epub` — minimalny EPUB z dowolnymi dokumentami (bez sieci, bez fixtur binarnych);
 * :func:`install_fake_kfx_env` — atrapa ``calibre-debug`` (skrypt Pythona w ``PATH``).
 
-Atrapa NIE uruchamia Calibre ani Kindle Previewer — zachowanie eksportu wybiera zmienna
-``FAKE_KFX_MODE`` (``ok``, ``noout``, ``empty``, ``error-with-output``, ``fail``,
-``previewer``, ``sleep``), a odpowiedź na pytanie o rejestr wtyczek
-(``calibre-debug -c ...``) — ``FAKE_KFX_PLUGIN`` (``active``, ``disabled``,
-``not-registered``, ``crash``). Argumenty wywołania atrapa zapisuje do ``FAKE_KFX_ARGV``
-(JSON), a kopię wejściowego EPUB-a do ``FAKE_KFX_KEEP`` — testy sprawdzają dokładny
-argv i treść przygotowanego tymczasowego EPUB-a.
+Atrapa NIE uruchamia Calibre ani Kindle Previewer. Sonda rejestru wtyczek
+(``calibre-debug -c KOD``) jest emulowana WIERNIE: atrapa wykonuje przekazany kod
+z atrapą modułu ``calibre.customize.ui`` (``find_plugin``/``is_disabled``) na
+``sys.path`` — stan wybiera ``FAKE_KFX_PLUGIN`` (``active``, ``disabled``,
+``missing``) albo awarię sondy (``crash``, ``garbage``, ``hang``). Tak jak prawdziwe
+calibre, ``-r "KFX Output" -- --help`` działa zawsze — także przy wyłączonej wtyczce.
+
+Zachowanie eksportu wybiera ``FAKE_KFX_MODE`` (``ok``, ``noout``, ``empty``,
+``error-with-output``, ``error-late``, ``fail``, ``previewer``, ``wine-registry``,
+``wine-missing``, ``sleep``). Argumenty eksportu atrapa zapisuje do ``FAKE_KFX_ARGV``,
+argv sondy do ``FAKE_KFX_PROBE_ARGV`` (JSON), a kopię wejściowego EPUB-a do
+``FAKE_KFX_KEEP``.
 """
 
 from __future__ import annotations
@@ -113,37 +118,63 @@ def member_names(epub_path: Path) -> list[str]:
         return zf.namelist()
 
 
+_FAKE_UI = """
+import os
+
+
+class _Plugin:
+    name = "KFX Output"
+    version = (2, 23, 0)
+
+
+def find_plugin(name):
+    if name != "KFX Output" or os.environ.get("FAKE_KFX_PLUGIN") == "missing":
+        return None
+    return _Plugin()
+
+
+def is_disabled(plugin):
+    return os.environ.get("FAKE_KFX_PLUGIN") == "disabled"
+"""
+
 _FAKE_SCRIPT = r"""
 import json, os, shutil, sys, time
 
 argv = sys.argv[1:]
 mode = os.environ.get("FAKE_KFX_MODE", "ok")
+plugin = os.environ.get("FAKE_KFX_PLUGIN", "active")
 if argv[:1] == ["--version"]:
-    print("calibre-debug (calibre 7.99)")
+    print("calibre-debug (calibre 9.20)")
     sys.exit(0)
 if argv[:1] == ["-c"]:
-    plugin = os.environ.get("FAKE_KFX_PLUGIN", "active")
+    record = os.environ.get("FAKE_KFX_PROBE_ARGV")
+    if record:
+        with open(record, "w", encoding="utf-8") as handle:
+            json.dump([sys.argv[0], *argv], handle)
+    print("calibre startup noise", flush=True)
     if plugin == "crash":
-        print("Traceback: ImportError")
+        print("ImportError: No module named calibre.customize")
         sys.exit(1)
-    assert "find_plugin('KFX Output')" in argv[1] and "is_disabled" in argv[1]
-    print("calibre startup noise")
-    path = None if plugin == "not-registered" else "/cfg/plugins/KFX Output.zip"
-    print("EPUBFORGE-KFX-PLUGIN " + json.dumps({"state": plugin, "path": path, "version": "2.17.1"}))
+    if plugin == "garbage":
+        print("EPUBFORGE_KFX_PLUGIN_STATE=maybe;")
+        sys.exit(0)
+    if plugin == "hang":
+        time.sleep(30)
+    sys.path.insert(0, os.environ["FAKE_CALIBRE_SRC"])
+    exec(argv[1], {"__name__": "__main__"})
     sys.exit(0)
-# Zapisujemy argv TYLKO wywołania eksportu (sondy --version / -c pomijamy).
+if argv[-1:] == ["--help"]:
+    print("usage: calibre-debug -r 'KFX Output' -- [options] infile [outfile]")
+    sys.exit(0)
 record = os.environ.get("FAKE_KFX_ARGV")
 if record:
     with open(record, "w", encoding="utf-8") as handle:
         json.dump(argv, handle)
-if os.environ.get("FAKE_KFX_PLUGIN") == "not-registered":
-    print("No plugin named KFX Output found")
-    sys.exit(1)
 src, out = argv[-2], argv[-1]
 keep = os.environ.get("FAKE_KFX_KEEP")
 if keep:
     shutil.copyfile(src, keep)
-print("KFX Output: converting", flush=True)
+print("Software versions: KFX Output 2.23.0, calibre 9.20", flush=True)
 print(" 50% Converting", flush=True)
 if mode == "ok":
     open(out, "wb").write(b"KFX-CONTENT")
@@ -155,11 +186,24 @@ elif mode == "empty":
 elif mode == "error-with-output":
     open(out, "wb").write(b"KFX-PARTIAL")
     print("ERROR: Conversion of the book reported problems")
+elif mode == "error-late":
+    open(out, "wb").write(b"KFX-PARTIAL")
+    for index in range(400):
+        print(f"INFO: noisy diagnostic line {index:04d} " + "x" * 60)
+    print("ERROR: late problem after a long log")
 elif mode == "fail":
     print("Traceback: something exploded")
     sys.exit(3)
 elif mode == "previewer":
-    print("ERROR: Kindle Previewer 3 is not installed or could not be found")
+    print("Exception: Amazon Kindle Previewer was not found. That program must be "
+          "installed for conversion to KFX by this plugin.")
+    sys.exit(1)
+elif mode == "wine-registry":
+    print("Exception: Wine registry file /home/u/.wine/user.reg not found. Ensure that "
+          "Wine is correctly installed")
+    sys.exit(1)
+elif mode == "wine-missing":
+    print("Exception: Failed to locate wine within PATH = /usr/bin:/bin")
     sys.exit(1)
 elif mode == "sleep":
     open(out + ".partial", "wb").write(b"x")
@@ -176,7 +220,9 @@ class FakeKfxEnv:
     bin_dir: Path
     calibre_debug: Path
     argv_file: Path
+    probe_argv_file: Path
     keep_file: Path
+    calibre_src: Path
 
     def env(self, mode: str = "ok", plugin: str = "active") -> dict[str, str]:
         """Środowisko dla subprocessu CLI (PATH z atrapą + zmienne sterujące)."""
@@ -185,8 +231,12 @@ class FakeKfxEnv:
         env["FAKE_KFX_MODE"] = mode
         env["FAKE_KFX_PLUGIN"] = plugin
         env["FAKE_KFX_ARGV"] = str(self.argv_file)
+        env["FAKE_KFX_PROBE_ARGV"] = str(self.probe_argv_file)
+        env["FAKE_CALIBRE_SRC"] = str(self.calibre_src)
         env["FAKE_KFX_KEEP"] = str(self.keep_file)
         env["PYTHONIOENCODING"] = "utf-8"
+        # Izolacja od configu użytkownika (override ``calibre_debug`` zmieniłby wybór).
+        env["XDG_CONFIG_HOME"] = str(self.bin_dir.parent / "xdg-config")
         return env
 
 
@@ -199,6 +249,12 @@ def install_fake_kfx_env(
     """
     bin_dir = tmp_path / "fakebin"
     bin_dir.mkdir()
+    calibre_src = tmp_path / "fake-calibre-src"
+    package = calibre_src / "calibre" / "customize"
+    package.mkdir(parents=True)
+    (calibre_src / "calibre" / "__init__.py").write_text("", encoding="utf-8")
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "ui.py").write_text(_FAKE_UI, encoding="utf-8")
     script = bin_dir / "calibre-debug"
     script.write_text(f"#!{sys.executable}\n{_FAKE_SCRIPT}", encoding="utf-8")
     script.chmod(script.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -206,12 +262,18 @@ def install_fake_kfx_env(
         bin_dir=bin_dir,
         calibre_debug=script,
         argv_file=tmp_path / "fake-argv.json",
+        probe_argv_file=tmp_path / "fake-probe-argv.json",
         keep_file=tmp_path / "fake-input-copy.epub",
+        calibre_src=calibre_src,
     )
     if monkeypatch is not None:
         for key, value in fake.env().items():
-            if key.startswith("FAKE_KFX") or key == "PATH":
+            if key.startswith(("FAKE_KFX", "FAKE_CALIBRE")) or key == "PATH":
                 monkeypatch.setenv(key, value)
+        monkeypatch.setattr(
+            "epubforge.core.kfx_detection.default_config_path",
+            lambda: tmp_path / "isolated-config.json",
+        )
     return fake
 
 
