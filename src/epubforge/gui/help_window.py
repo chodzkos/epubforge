@@ -11,7 +11,7 @@ kodzie. Zakładka **Narzędzia zewnętrzne** zostaje HTML-owa: tabela
 narzędzi (+ nota o motywie/języku) dobrze składa się helperami kitu
 (``palette(...)`` → zero hexów; re-render motywu robi kit).
 
-Wołający (:mod:`epubforge.gui.widgets.about_panel`)::
+Wołający (:mod:`epubforge.gui.about_dialog`)::
 
     from chodzkos_gui_kit.qt.widgets import HelpWindow
     from epubforge.gui.help_window import HELP_TITLE, populate_help_window

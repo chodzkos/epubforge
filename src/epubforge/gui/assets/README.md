@@ -12,8 +12,8 @@ bez zmian w kodzie**.
 
 ## Uwagi
 
-- **`logo.png`** — gdy plik nie istnieje, zakładka „O programie" pokazuje tekstowy
-  zastępnik „EpubForge". Wczytywanie wymaga Pillow (zależność z grupy `gui`).
+- **`logo.png`** — okno „O programie” wyświetla ten obraz przez Qt. Gdy pliku
+  brakuje, pomija obraz; nazwa „EpubForge” pozostaje widoczna.
   W spakowanym `.exe` logo jest dołączane do bundla i ładowane przez `sys._MEIPASS`.
 - **`icon.ico`** — jeśli ten plik **istnieje**, build PyInstaller i instalator
   używają go. Jeśli go **brak**, `build/create_icon.py` generuje placeholder.

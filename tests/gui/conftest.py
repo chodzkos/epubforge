@@ -37,6 +37,16 @@ elif os.environ.get("EPUBFORGE_TEST_WEBENGINE") != "1":
 from epubforge.core import Tool
 
 
+@pytest.fixture(autouse=True)
+def _no_update_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Okno „O programie" nigdy nie pyta GitHuba w testach — domyślnie „offline".
+
+    Dotyczy każdego testu otwierającego ``AboutDialog`` (też przez ``MainWindow``).
+    Testy tła/cyklu życia nadpisują atrapę własną.
+    """
+    monkeypatch.setattr("epubforge.gui.about_dialog.latest_github_release", lambda *_a, **_k: None)
+
+
 @pytest.fixture
 def tools() -> dict[str, Tool]:
     """Zestaw wykrytych narzędzi: część dostępna, część nie (do testów stanu UI)."""
