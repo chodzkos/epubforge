@@ -13,4 +13,8 @@ epubforge kfx 'tests/fixtures/Próba Kindle PL.epub' --profile kindle-pl-kfx --o
 4. W cytacie „Die Wirklichkeit kennt keine Sprachgrenzen” oraz w następnym akapicie sprawdź, czy nie ma polskich podziałów. Jeśli jest dostępny niemiecki słownik, sprawdź zaznaczenie „Verantwortung”. Po cytacie wróć do polskiego akapitu i powtórz próbę słownika.
 5. Sprawdź osobno: miniaturę w bibliotece i okładkę po otwarciu z menu czytnika. Oczekiwany obraz to czarna ramka i napis **KINDLE / PL / DE** na białym tle. Odnotuj ewentualne różnice dla dokumentu osobistego (PDOC); sama obecność JPEG-a w EPUB-ie nie dowodzi, że Kindle pokaże miniaturę.
 
+## Wynik próby integracyjnej (Linux)
+
+EPUBCheck 5.4.0 zaakceptował zarówno źródłową próbkę, jak i kopię przygotowaną dla KFX: **0 błędów i 0 ostrzeżeń**. W izolowanej instalacji calibre 9.20 z KFX Output 2.23.0, po wyłączeniu wtyczki jej `--help` nadal kończył się kodem 0; `epubforge doctor --json` poprawnie zwrócił `kfx.kfx_output.state = "disabled"`. Po włączeniu wtyczki doctor zwrócił `active` i `kfx.kindle_previewer.status = "unknown"`. Eksport dotarł do wyszukania Previewera i zakończył się kodem 2 z `error.cause = "kindle_previewer_missing"`. Nie powstał nowy KFX, źródło i poprzedni plik wynikowy pozostały nietknięte. Nie wykonano pozytywnej konwersji ani testu fizycznego Kindle.
+
 Wynik terenowy: opisz każdy punkt jako „tak”, „nie” lub „nie sprawdzono”; przy rozbieżności dołącz zdjęcie, rozmiar czcionki i ustawienie marginesów.
