@@ -7,7 +7,13 @@ from pathlib import Path
 import pytest
 from pytestqt.qtbot import QtBot
 
-from epubforge.converters import ConversionResult, KfxDependencyError, KfxExportError, KfxOptions
+from epubforge.converters import (
+    ConversionResult,
+    KfxConverterContext,
+    KfxDependencyError,
+    KfxExportError,
+    KfxOptions,
+)
 from epubforge.converters.kfx_profile import CAUSE_KFX_OUTPUT_MISSING, CAUSE_NO_OUTPUT
 from epubforge.core import Tool
 from epubforge.gui.tabs import kfx as kfx_module
@@ -16,6 +22,12 @@ from epubforge.gui.tabs.kfx_profile import KfxProfileSection
 from epubforge.gui.widgets import LogView
 
 pytestmark = pytest.mark.gui
+
+
+def _stub_batch_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Zależności wsadu rozwiązane (bez sondy); testy podmieniają sam eksport."""
+    context = KfxConverterContext(Path("/bin/calibre-debug"))
+    monkeypatch.setattr(kfx_module, "resolve_kfx_context", lambda: context)
 
 
 def _tab(qtbot: QtBot) -> KfxTab:
@@ -68,6 +80,7 @@ def test_worker_stops_batch_on_common_dependency(
             "Wtyczka KFX Output nie jest aktywna", cause=CAUSE_KFX_OUTPUT_MISSING
         )
 
+    _stub_batch_context(monkeypatch)
     monkeypatch.setattr(kfx_module, "to_kfx_streaming", fake)
     lines: list[tuple[str, str]] = []
     files = [tmp_path / f"b{i}.epub" for i in range(3)]
@@ -96,6 +109,7 @@ def test_worker_continues_after_individual_failure(
             raise KfxExportError("brak pliku KFX", cause=CAUSE_NO_OUTPUT)
         return ConversionResult(True, target_dir / f"{source.stem}.kfx", "", "calibre-debug")
 
+    _stub_batch_context(monkeypatch)
     monkeypatch.setattr(kfx_module, "to_kfx_streaming", fake)
     lines: list[tuple[str, str]] = []
     files = [tmp_path / "bad.epub", tmp_path / "good.epub"]

@@ -18,6 +18,9 @@ projekt stosuje [Semantic Versioning](https://semver.org/lang/pl/).
   przyczyną błędu; `doctor --json` raportuje `calibre-debug`, rzeczywisty stan
   wtyczki KFX Output i Previewer jako nieznany do czasu eksportu. Profil `kindle-pl`
   nadal eksportuje MOBI. Zob. `docs/kindle-pl-kfx.md`.
+  Wsady KFX (CLI `run` także z `--jobs`, zakładka Kindle, receptury w GUI) sondują
+  `calibre-debug` i wtyczkę raz na wsad (`KfxConverterContext`): N książek = 1×
+  `--version`, 1× `-c`, N× `-r`; pojedynczy `kfx` i każdy nowy wsad sondują od nowa.
 
 - **Handoff do Sigila i Calibre Editor z Edytora oraz Walidacji** — widoczne
   przyciski w pierwszych paskach akcji przekazują cały aktualny EPUB przez wspólny

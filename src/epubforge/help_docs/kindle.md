@@ -23,7 +23,8 @@ podmieniany dopiero po udanej konwersji.
 
 W obu profilach opcjonalnie: usuwanie serii niewidocznych znaków (miękkie łączniki
 zostają) i naprawa spacji w nazwach zasobów. Brak wspólnej zależności (calibre,
-wtyczka, Previewer, Wine) przerywa wsad; błąd jednej książki — nie.
+wtyczka, Previewer, Wine) przerywa wsad; błąd jednej książki — nie. calibre-debug
+i wtyczka są sprawdzane raz na wsad, a nie przed każdą książką.
 Receptura **kindle-pl** (MOBI) działa jak dotąd.
 
 ## Silnik MOBI / AZW3

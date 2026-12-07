@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Literal
 
 from epubforge.converters._streaming import ProgressSink
-from epubforge.converters.kfx_profile import KINDLE_PL_KFX, run_kfx_export
+from epubforge.converters.kfx_profile import KINDLE_PL_KFX, KfxConverterContext, run_kfx_export
 from epubforge.converters.to_epub import ConversionResult
 from epubforge.core.streaming import CancelCheck, LineSink
 
@@ -70,15 +70,20 @@ def to_kfx(
     source: Path,
     target_dir: Path,
     options: KfxOptions | None = None,
+    *,
+    context: KfxConverterContext | None = None,
 ) -> ConversionResult:
     """Konwertuje EPUB do ``target_dir/<stem>.kfx`` (log w ``result.log``).
+
+    ``context`` (z :func:`~epubforge.converters.kfx_profile.resolve_kfx_context`)
+    pomija ponowną sondę zależności we wsadzie; ``None`` = świeża sonda.
 
     Raises:
         KfxDependencyError: brak wspólnej zależności (podklasa ``ConverterNotFoundError``).
         KfxExportError: błąd tej książki (podklasa ``ConversionError``).
     """
     actual = options if options is not None else KfxOptions()
-    return run_kfx_export(source, target_dir, actual)
+    return run_kfx_export(source, target_dir, actual, context=context)
 
 
 def to_kfx_streaming(
@@ -89,6 +94,7 @@ def to_kfx_streaming(
     on_line: LineSink,
     on_progress: ProgressSink | None = None,
     should_cancel: CancelCheck | None = None,
+    context: KfxConverterContext | None = None,
 ) -> ConversionResult:
     """Strumieniowy wariant :func:`to_kfx` — log na żywo, postęp i anulowanie."""
     actual = options if options is not None else KfxOptions()
@@ -99,4 +105,5 @@ def to_kfx_streaming(
         on_line=on_line,
         on_progress=on_progress,
         should_cancel=should_cancel,
+        context=context,
     )

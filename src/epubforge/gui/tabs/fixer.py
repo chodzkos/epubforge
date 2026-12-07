@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from epubforge.converters import upgrade_to_epub3
+from epubforge.converters import KfxConverterContext, upgrade_to_epub3
 from epubforge.core import Epub, Tool, Tools
 from epubforge.core.exceptions import ConverterNotFoundError
 from epubforge.fixers import (
@@ -69,6 +69,7 @@ from epubforge.gui.workers import (
 )
 from epubforge.i18n import _, ngettext
 from epubforge.recipes import Recipe, RecipeError, discover_recipes, run_recipe
+from epubforge.recipes_plan import resolve_recipe_kfx_context
 
 logger = logging.getLogger(__name__)
 
@@ -978,15 +979,26 @@ def _run_recipe_worker(
     """Uruchamia recepturę na plikach po kolei w wątku roboczym.
 
     Brak wspólnej zależności (``ConverterNotFoundError``, np. wtyczka KFX Output)
-    przerywa wsad; błąd pojedynczej książki nie zatrzymuje pozostałych.
+    przerywa wsad; błąd pojedynczej książki nie zatrzymuje pozostałych. Zależności
+    KFX są sondowane RAZ na wsad (przy pierwszym pliku), nie per plik.
     """
     succeeded = 0
     total = len(files)
+    kfx_context: KfxConverterContext | None = None
+    resolved = False
     for index, path in enumerate(files, start=1):
         emit_progress(index, total)
         emit_line(f"→ {path.name}", "cmd")
         try:
-            outputs = run_recipe(recipe, path, path.parent, lambda line: emit_line(line, "info"))
+            if not resolved:
+                kfx_context, resolved = resolve_recipe_kfx_context(recipe), True
+            outputs = run_recipe(
+                recipe,
+                path,
+                path.parent,
+                lambda line: emit_line(line, "info"),
+                kfx_context=kfx_context,
+            )
         except ConverterNotFoundError as exc:
             logger.warning("Brak wspólnej zależności receptury %s: %s", recipe.name, exc)
             emit_dependency_abort(emit_line, exc, skipped=total - index)

@@ -18,6 +18,7 @@ else:  # pragma: no cover - wykonywane tylko na Pythonie 3.10
     import tomli as tomllib
 
 from epubforge.converters import ConversionResult, KfxOptions, MobiOptions, to_kfx, to_mobi
+from epubforge.converters.kfx_profile import KfxConverterContext
 from epubforge.core import Epub
 from epubforge.core.config import config_dir
 from epubforge.fixers import (
@@ -116,8 +117,10 @@ def _export_mobi_step(source: Path, out_dir: Path, options: MobiOptions) -> Conv
     return to_mobi(source, target, options)
 
 
-def _export_kfx_step(source: Path, out_dir: Path, options: KfxOptions) -> ConversionResult:
-    return to_kfx(source, out_dir, options)
+def _export_kfx_step(
+    source: Path, out_dir: Path, options: KfxOptions, context: KfxConverterContext | None = None
+) -> ConversionResult:
+    return to_kfx(source, out_dir, options, context=context)
 
 
 STEP_REGISTRY: dict[str, StepSpec] = {
@@ -173,10 +176,7 @@ def load_recipe(path: Path) -> Recipe:
             data = tomllib.load(handle)
     except tomllib.TOMLDecodeError as exc:
         raise RecipeError(
-            _("Receptura {name}: niepoprawny TOML: {error}").format(
-                name=fallback_name,
-                error=exc,
-            )
+            _("Receptura {name}: niepoprawny TOML: {error}").format(name=fallback_name, error=exc)
         ) from exc
     except OSError as exc:
         raise RecipeError(
@@ -255,11 +255,13 @@ def run_recipe(
     *,
     dry_run: bool = False,
     dry_run_formatter: DryRunFormatter | None = None,
+    kfx_context: KfxConverterContext | None = None,
 ) -> tuple[Path, ...]:
     """Uruchamia recepture dla jednego EPUB-a.
 
     Faza fixerow pracuje na jednym otwartym :class:`Epub` i zapisuje raz na koncu.
     Faza eksportu dostaje zapisana sciezke EPUB-a; eksportery nie modyfikuja wejscia.
+    ``kfx_context`` (kontekst wsadu) pomija sondę zależności KFX per plik.
     """
     source = Path(epub_path)
     target_dir = Path(out_dir)
@@ -295,13 +297,10 @@ def run_recipe(
     for index, step in export_steps:
         _raise_if_cancelled(should_cancel)
         emit_line(_("Krok {index}: {op}").format(index=index, op=step.op))
-        result = _run_export_step(step, saved_path, target_dir)
+        result = _run_export_step(step, saved_path, target_dir, kfx_context)
         outputs.append(result.output_path)
         emit_line(
-            _("Utworzono: {path} ({engine})").format(
-                path=result.output_path,
-                engine=result.engine,
-            )
+            _("Utworzono: {path} ({engine})").format(path=result.output_path, engine=result.engine)
         )
     return tuple(outputs)
 
@@ -383,7 +382,9 @@ def _run_fixer_step(step: RecipeStep, epub: Epub) -> object:
     return spec.fn(epub, step.options)
 
 
-def _run_export_step(step: RecipeStep, source: Path, out_dir: Path) -> ConversionResult:
+def _run_export_step(
+    step: RecipeStep, source: Path, out_dir: Path, kfx_context: KfxConverterContext | None = None
+) -> ConversionResult:
     """Wykonuje krok eksportu **atomowo**: konwersja do katalogu tymczasowego w
     katalogu docelowym, potem :func:`os.replace` na finalną ścieżkę.
 
@@ -398,7 +399,8 @@ def _run_export_step(step: RecipeStep, source: Path, out_dir: Path) -> Conversio
     final.parent.mkdir(parents=True, exist_ok=True)
     tmp_dir = Path(tempfile.mkdtemp(prefix=".epubforge-export-", dir=final.parent))
     try:
-        result = spec.fn(source, tmp_dir, step.options)
+        kfx = kfx_context is not None and isinstance(step.options, KfxOptions)
+        result = spec.fn(source, tmp_dir, step.options, **({"context": kfx_context} if kfx else {}))
         if not isinstance(result, ConversionResult):
             raise RecipeError(_("Eksport {op} nie zwrócił wyniku konwersji").format(op=step.op))
         os.replace(result.output_path, final)
@@ -453,10 +455,7 @@ def _step_error(
     allowed_text = ", ".join(allowed) if allowed else _("brak")
     return RecipeError(
         _("Receptura {name}, krok {index}: {message}. Dozwolone: {allowed}").format(
-            name=recipe_name,
-            index=index,
-            message=message,
-            allowed=allowed_text,
+            name=recipe_name, index=index, message=message, allowed=allowed_text
         )
     )
 

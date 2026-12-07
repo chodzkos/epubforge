@@ -2,8 +2,10 @@
 
 from epubforge.converters.kfx_profile import (
     KINDLE_PL_KFX,
+    KfxConverterContext,
     KfxDependencyError,
     KfxExportError,
+    resolve_kfx_context,
 )
 from epubforge.converters.kindle_drm import has_kindle_drm
 from epubforge.converters.to_epub import (
@@ -29,6 +31,7 @@ __all__ = [
     "ConversionWarning",
     "ConvertOptions",
     "ConverterNotFoundError",
+    "KfxConverterContext",
     "KfxDependencyError",
     "KfxExportError",
     "KfxOptions",
@@ -36,6 +39,7 @@ __all__ = [
     "MobiOptions",
     "UpgradeReport",
     "has_kindle_drm",
+    "resolve_kfx_context",
     "to_epub",
     "to_epub_streaming",
     "to_kfx",

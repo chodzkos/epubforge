@@ -4,12 +4,21 @@
 > Punkt odniesienia dla wszystkich aplikacji i dla Claude Code.
 > Dwa tory technologiczne, wspólne zasady wyglądu i zachowania.
 
-**Ostatnia rewizja:** 2026-07-09 · **Wersja:** 2.8
+**Ostatnia rewizja:** 2026-07-21 · **Wersja:** 2.17
 *(wersje 2.0–2.7 powstały w jednej sesji przeglądowej 2026-06-14; przyszłe edycje datować per zmiana)*
 
 | Wersja | Zmiany |
 |---|---|
-| 2.8 | Zakładki o pionowym układzie sekcji zawsze w `QScrollArea` przez `make_scrollable`; zawartość może przerosnąć minimalne okno i wtedy przewija się pionowo zamiast nakładać sekcje. Wymóg `widgetResizable(True)`, brak poziomego scrolla, `addStretch()` na końcu layoutu treści. |
+| 2.17 | Ciężki moduł Qt może wejść do artefaktu, gdy jest rzeczywistą funkcją produktu: build musi być warunkowy/jawny, koszt rozmiaru i startu udokumentowany, a gotowy artefakt przetestowany wraz z procesami pomocniczymi i zasobami; pozostałe nieużywane moduły nadal wykluczamy (2026-07-21) |
+| 2.16 | Komponent `AboutPanel` (§7) + moduł `release` (warstwa 0) domykają §8 „O programie z wersją i linkami / sprawdzanie aktualizacji" (gui-kit v0.5.4). **`release`** (czysty Python, zero Qt): `installed_version(dist, fallback)` (jedno źródło prawdy — metadane pakietu), `latest_github_release(owner, repo)`, `is_update_available(installed, latest)` (funkcja czysta) + skrót `check_github_update`; porównanie wersji numeryczne krotką (bez zależności `packaging`). **`AboutPanel`** (QWidget): logo (wariant motywu przeładowywany na `PaletteChange`), nazwa, wersja, opis, linki, licencja; sprawdzanie aktualizacji **asynchroniczne** (wątek), wstrzykiwany `check_update` (kit nie zna nazwy pakietu/repo), i18n przez `AboutTexts`; panel sam sprząta wątek przy `Close` okna-rodzica. Reguła trzech: ad-hoc About w pdf2md/EpubForge/MediaForge; ekstrakcja z IcoForge (2026-07-17) |
+| 2.15 | Komponent `make_scrollable` w §7: owija gotowy widget w pionowy, bezramkowy `QScrollArea` — gdy zawartość (panel ustawień/„menu", zakładka, panel szczegółów) przerasta wysokość okna, pojawia się scroll pionowy zamiast obcinania treści lub rozpychania okna. Poziomy pasek wyłączony (szerokość = viewport), **tło pozostawione motywowi** (`autoFillBackground`/`WA_StyledBackground` wyłączone na obszarze i viewportcie — paleta niesie tło w obu motywach). Reguła trzech: wyniesione z EpubForge, ten sam wzorzec inline miały IcoForge i MediaForge (2026-07-14) |
+| 2.14 | Dwie reguły „jedno źródło prawdy" (z gui-kit v0.5.1): (a) **wersja pakietu przez `importlib.metadata`** — `pyproject.toml` ma statyczne `version`, a `__version__` czyta się z metadanych zainstalowanego pakietu (fallback `0.0.0+unknown` z drzewa źródeł); koniec z literałem w kodzie i rozjazdem tag↔`__version__`; test strażniczy pilnuje zgodności (§8 „O programie"); (b) **uszkodzony `config.json` zachowywany, nie kasowany po cichu** — przy `JSONDecodeError` plik jest atomowo przenoszony (`os.replace`) na `config.json.broken-<ts>` z `logger.warning`, dopiero potem start z domyślnych; użytkownik nie traci po cichu preferencji (§8) (2026-07-14) |
+| 2.13 | `help_html` — **granica zaufania i escaping** (treść trafia surowo do `QTextBrowser.setHtml`): helpery TREŚCI `code`/`preformatted` i komórki/nagłówki `table` escapują wejście przez `html.escape` (dosłowny render `<`/`>`/`&`), helpery STRUKTURY `section`/`paragraph`/`unordered_list` pozostają punktami składania zaufanego HTML — udokumentowane w docstringach. Konsument składający zagnieżdżony HTML używa helperów struktury, nie wstrzykuje znaczników do `code`/`table` (gui-kit v0.5.1) (2026-07-14) |
+| 2.12 | Granica belki na Win11 wyniesiona na osobny punkt §4: **przyciski ramki (min/max/close) NIE przemalowują się po zmianie motywu aktywnego okna** — Win11 ignoruje programowe `WM_NCACTIVATE`+`RedrawWindow` na oknie pozostającym aktywnym; przemalowuje dopiero przy fizycznym zdarzeniu stanu (minimalizacja/przykrycie/dialog). Sprawdzone i nieskuteczne: `RDW_ALLCHILDREN` (zostawione, nieszkodliwe), `QTimer` odroczenie. To granica, nie usterka — przyciski działają, wracają przy interakcji. Trzecia z rodziny „Win11 maluje ramkę po swojemu" (obok resize i okien w tle) (2026-06-26) |
+| 2.11 | Dwie pułapki belki/DWM wyniesione na osobne punkty §4: (a) **`RedrawWindow(RDW_FRAME\|RDW_INVALIDATE\|RDW_UPDATENOW)` PO `WM_NCACTIVATE`+`SetWindowPos`** — bez tego Win10 zostawia jasne tło pod tytułem po zmianie motywu (w sekwencji DWM tylko odnośnik); (b) **belka jaśnieje podczas aktywnego resize** — granica nie do wyeliminowania bez migotania, synchronizuj PO zakończeniu ruchu (debounce ~120ms / `WM_EXITSIZEMOVE`), nie w każdym `resizeEvent`; przy starcie w docelowym motywie nie występuje (2026-06-21) |
+| 2.10 | Repaint po zmianie motywu: `_repolish` CELOWO wymusza `setPalette(app.palette())` na `QAbstractItemView` (`QTableWidget`/`QTreeView`…) — te widoki trzymają per-widget resolve mask palety, której samo `unpolish`/`polish` NIE czyści (po dark→light zostawał stary ciemny Base). Celowane WYŁĄCZNIE na item-views; globalne `setPalette` nadpisałoby intencjonalne palety innych widgetów (2026-06-21) |
+| 2.9 | DWM/ctypes: uchwyt okna ZAWSZE przez `wintypes.HWND` + ustawione `argtypes`, nigdy goły Python int — na Win64 goły int marshaluje się jako 32-bit `c_int` i TRUNCUJE 64-bit HWND (objaw: DWM/titlebar działa na części okien, na innych nie). Dotyczy obu torów (tk: `GetParent(winfo_id())` też zwraca uchwyt do opakowania) (2026-06-21) |
+| 2.8 | IconProvider: usankcjonowany wyjątek od „kolory tylko z palety" — konsument z WŁASNYM motywem (qdarktheme itp.) ustawia paletę ikon przez PUBLICZNE `set_current_palette()`, nie przez prywatne `_current`. To jedno publiczne wejście zapisu (kitowy `apply_theme()` przechodzi przez ten sam setter), więc nie ma drugiego źródła ani rozjazdu koloru ikon z motywem UI (2026-06-21) |
 | 2.7 | sekcja Ikonografia rozszerzona: zestaw Lucide (ISC) / Tabler (MIT) kopiowany do repo; mechanizm przebarwialnych SVG `get_icon()` z podmianą currentColor wg palety + cache + clear na theme_changed (powód: NIE statyczne PNG); ICON_MAP; zasada „nazwa→tooltip+setText"; audyt tooltipów. Komponent IconProvider w §7 (z IcoForge feat/icon-system) |
 | 2.6 | KOREKTA fallbacku toolbara: prawdziwa przyczyna pustych przycisków to przeciekający app-QSS `QToolButton{padding/border}` przycinający przypięty ~22px przycisk — NIE brak ikon. Fix: per-widget QSS zdejmujący padding/border (wyższa specyficzność) + standardIcon gdy pusta; PORZUCONO wymuszanie etykiet (nie mieszczą się w 22px). Test geometryczny size vs sizeHint (działa offscreen) |
 | 2.5 | KOREKTA reguły belki: DWM ustawiany BEZWARUNKOWO = motyw app przy każdym apply() (atrybut DWM jest stanowy — „nic nie rób przy zgodności" zostawiało starą wartość → belka zamrożona; usterka po F-C); nota o timingu labelingu toolbara (po setOption, przed exec) |
@@ -176,10 +185,55 @@ Aplikacje docelowe, większe projekty, wszystko gdzie ciemny motyw i wygląd maj
   (objaw: jasny→ciemny→jasny, belka pozostaje czarna). Bezwarunkowe
   ustawienie na zgodności daje ten sam wynik co podążanie za systemem
   (bo motyw app == systemowy), więc zero kosztu, znika pułapka stanowości.
-  Dalej: `WM_NCACTIVATE` + `RedrawWindow(RDW_FRAME)`; `winId()` w `showEvent`,
+  Dalej: `WM_NCACTIVATE` + `SetWindowPos` + pełny repaint ramki (patrz pułapka
+  „Pełny repaint ramki na Win10" niżej); `winId()` w `showEvent`,
   nie w `__init__`. *(Uwaga: rozróżnienie zgodność/rozjazd zostaje TYLKO dla
   dialogów — tam natywny vs nienatywny to realne albo-albo. Dla belki było
   błędną optymalizacją.)*
+- **HWND do ctypes ZAWSZE przez `wintypes.HWND` + ustawione `argtypes` (v2.9):**
+  nigdy nie przekazuj gołego Python int do `DwmSetWindowAttribute`/`SetWindowPos`/
+  `SendMessageW` — bez `argtypes` ctypes marshaluje int jako 32-bit `c_int` i
+  **TRUNCUJE 64-bit HWND na Win64** (objaw: DWM/belka działa na części okien, na
+  innych nie — zależnie od wartości uchwytu). Ustaw `func.argtypes` z uchwytem jako
+  `wintypes.HWND` (≡ `c_void_p`, pointer-sized) i `restype` (HRESULT=`c_long`,
+  BOOL=`c_int`); potem przekazuj surowy int — ctypes sam zrobi konwersję do
+  wskaźnika. Dotyczy OBU torów: tk również wyłuskuje uchwyt (`GetParent(winfo_id())`)
+  i podaje go do wspólnego `winutil.dwm`.
+- **Pełny repaint ramki na Win10 — `RedrawWindow(RDW_FRAME|RDW_INVALIDATE|RDW_UPDATENOW)`
+  PO `WM_NCACTIVATE`+`SetWindowPos` (v2.11):** sam atrybut DWM + `SetWindowPos(SWP_FRAMECHANGED)`
+  NIE przemalowuje już narysowanej ramki na Win10 (**objaw: po zmianie motywu zostaje
+  JASNE tło pod tytułem** — belka niby ciemna, ale prześwituje stary kolor). Kolejność
+  jest istotna: `WM_NCACTIVATE`(0→1) → `SetWindowPos(SWP_FRAMECHANGED|NOMOVE|NOSIZE|NOZORDER)`
+  → `RedrawWindow(…, RDW_FRAME|RDW_INVALIDATE|RDW_UPDATENOW)`. Na Win11 zwykle zbędne,
+  ale nieszkodliwe — rób bezwarunkowo. *(IcoForge fix RedrawWindow / kit `winutil.dwm`.)*
+- **Belka jaśnieje podczas AKTYWNEGO resize po zmianie motywu (v2.11):** Windows
+  przerysowuje ramkę w trakcie ciągnięcia krawędzi i **RESETUJE ciemny atrybut DWM**;
+  nic go nie przywraca aż do następnego `ActivationChange` (stąd złudzenie „naprawia
+  się po otwarciu dialogu"). Tej granicy NIE da się wyeliminować bez migotania, więc
+  synchronizuj belkę **PO ZAKOŃCZENIU ruchu**: debounce ~120 ms restartowany przy
+  każdym `resizeEvent` (albo `WM_EXITSIZEMOVE` przez `nativeEvent`), **nigdy w każdym
+  `resizeEvent`** (przy ciągnięciu krawędzi leci dziesiątki wywołań/s). Wystarczy sync
+  samego okna zmienianego (inne top-levelki nie zmieniają rozmiaru — broadcast zbędny).
+  Przy starcie w docelowym motywie problem NIE występuje — to wyłącznie usterka
+  PRZEJŚCIA. *(EpubForge fix/titlebar-resize.)*
+- **Przyciski ramki (min/max/close) nie przemalowują się na Win11 po zmianie
+  motywu AKTYWNEGO okna (v2.12):** po `apply()` ciemny atrybut DWM zmienia tło
+  belki, ale **przyciski systemowe zostają w starym kolorze** (czarne na ciemnym
+  tle → niewidoczne) aż do FIZYCZNEGO zdarzenia stanu okna: minimalizacji,
+  przykrycia innym oknem, otwarcia dialogu (realny `ActivationChange`). Win11
+  IGNORUJE programowe `WM_NCACTIVATE`(0→1)+`RedrawWindow` na oknie, które fizycznie
+  pozostaje aktywne — przemalowuje ramkę tylko przy realnej zmianie aktywacji.
+  **Sprawdzone i NIE pomaga:** `RDW_ALLCHILDREN` zamiast `RDW_NOCHILDREN`
+  (zostawione — nieszkodliwe, może pomagać na Win10/innych buildach); odroczenie
+  przemalowania przez `QTimer.singleShot(0, …)` (hipoteza „timing" — odrzucona).
+  To GRANICA Win11, nie usterka kodu: przyciski aktywnego okna przemalowują się
+  dopiero przy fizycznym zdarzeniu stanu. Przyciski DZIAŁAJĄ (klikalne), są tylko
+  chwilowo źle pomalowane; wracają do koloru przy pierwszej interakcji z oknem.
+  NIE forsować micro-resize/sztucznej dezaktywacji — nieproporcjonalne do
+  kosmetyki przejścia, którego użytkownik dokonuje rzadko (app zwykle na jednym
+  motywie). Wspólny mianownik z granicą resize i oknami w tle: **Win11 maluje
+  ramkę, gdy SAM uzna, że trzeba — programowe wymuszenie nie zawsze go przekonuje.**
+  *(kit `winutil.dwm`; testowane na Win11, pin fix/win11-frame-repaint.)*
 - **Dialog odbiera focus → belka wraca do systemowej:** nadpisz `changeEvent`
   na `ActivationChange` i ponownie ustaw atrybut DWM wg motywu app
   (bezwarunkowo, jw.).
@@ -251,6 +305,12 @@ Aplikacje docelowe, większe projekty, wszystko gdzie ciemny motyw i wygląd maj
 - **Repaint pozostałości motywu:** po zmianie palety/QSS przejdź
   `style.unpolish()/polish()` po `app.allWidgets()` **+ `update()`**
   (patrz kontrakt theme.py pkt 4 — okna w tle).
+- **Item-views trzymają stary Base (v2.10):** `QAbstractItemView`
+  (`QTableWidget`/`QTreeView`…) zachowuje per-widget resolve mask palety —
+  samo `unpolish`/`polish` go NIE czyści, więc po `dark→light` zostaje stary
+  ciemny Base. `_repolish` dokłada `setPalette(app.palette())` **celowane na
+  item-views** (+ `viewport().update()`). NIE rób tego globalnie — nadpisałbyś
+  intencjonalne palety per-widget (np. podgląd na białym „papierze").
 - **Hardcoded kolory:** w kodzie widgetów używaj ról palety
   (`palette(base)`, `palette(text)`), nie sztywnych hexów — inaczej
   nie zmieniają się z motywem. Hexy żyją wyłącznie w theme.py.
@@ -354,6 +414,15 @@ Moduł (gui-kit: `qt/icons.py`) z funkcją `get_icon(name, color=None) -> QIcon`
   zmiany przy podmianie ikon (pencil/eraser/pipette/paint-bucket/square/
   square-dashed/arrow-left-right/rotate-ccw/zoom-in/zoom-out/save/undo-2/
   redo-2/copy/scissors/clipboard-paste/file-plus/folder-open/sun-moon/info…).
+- **Konsument z WŁASNYM motywem (usankcjonowany wyjątek, v2.8):** `get_icon`
+  czyta kolor z bieżącej palety (`current_palette()`), którą kitowy
+  `ThemeManager.apply()` ustawia sam. Aplikacja trzymająca własny silnik motywu
+  (np. qdarktheme) musi ustawić paletę ikon przez **PUBLICZNE
+  `set_current_palette(palette)`** (+ `clear_cache()` + `setIcon`) — NIGDY przez
+  prywatne `_current`. To wyjątek W RAMACH zasady „kolory tylko z palety": jedno
+  publiczne wejście zapisu (przez które idzie też `apply_theme`), więc brak
+  drugiego źródła i brak rozjazdu koloru ikon z motywem UI. Nie używaj go razem z
+  kitowym `ThemeManager` (podwójne sterowanie).
 
 #### Zasada „nazwa NIE znika, tylko się przenosi"
 Przy zamianie tekstowych etykiet na ikony (toolbar `ToolButtonIconOnly`,
@@ -390,9 +459,6 @@ Gdzie co się znajduje — żeby każda aplikacja była rozpoznawalna.
 ### Zakładki funkcji (Notebook / QTabWidget)
 - TYLKO dla funkcji roboczych (np. Metadane, Konwerter, Fixer)
 - nie mieszać z meta-funkcjami (motyw, about)
-- Zakładki o pionowym układzie sekcji zawsze w `QScrollArea` (`make_scrollable`):
-  zawartość może przerosnąć minimalny rozmiar okna — wtedy scroll, nigdy
-  nakładanie. `addStretch()` na końcu layoutu treści.
 
 ### Panel dolny / status
 - pasek statusu z wykrytymi narzędziami / stanem
@@ -427,7 +493,11 @@ Biblioteka widgetów do reużycia w każdym projekcie. Docelowo: prywatny pakiet
 | `Tooltip` | podpowiedź reagująca na motyw | Toplevel | QToolTip: QSS z theme.py + setPalette przy każdym apply() (statyczna paleta!) |
 | `Section` | sekcja z tytułem | ttk.LabelFrame | QGroupBox |
 | `LogStreamer` | strumień subprocess → log | kolejka + after | QThread + signal |
-| `AboutPanel` | logo, wersja, linki | Frame | QWidget |
+| `LogView` | kolorowany log read-only, 5 poziomów wg ról palety | — | QPlainTextEdit: `append_line(text,level)`, re-render historii przy `set_theme` |
+| `AboutPanel` | logo, wersja, linki, async update-check | Frame | QWidget: logo (wariant motywu), nazwa/wersja/opis/linki/licencja, `check_update` w tle, i18n `AboutTexts`; wersja/aktualizacja przez moduł `release` (v0.5.4) |
+| `HelpWindow` | okno pomocy z zakładkami, re-render przy motywie | — | QDialog + QTextBrowser; `tabs: list[(tytuł, html)]`, belka przez TitlebarSync |
+| `help_html` | helpery składania treści pomocy jako HTML motyw-świadomy | — | `section`/`paragraph`/`unordered_list`/`table`/`code`/`preformatted`; kolory z `palette(...)`, escaping treści (§ standard v2.13) |
+| `make_scrollable` | owija widget w pionowy, bezramkowy scroll gdy przerasta okno | — | QScrollArea: poziom wyłączony, tło z motywu (§ standard v2.15) |
 
 > Zasada: komponent piszesz RAZ, potem importujesz. Nie przepisywać między projektami.
 > Pierwsza implementacja theme.py powstaje w pdf2md (etap G1) i trafia do gui-kit.
@@ -447,6 +517,12 @@ Każda aplikacja MUSI mieć:
 - zapamiętuje: motyw, ostatnie katalogi, presety, ustawienia okna
 - **zapis przy każdej zmianie (z debounce ~1 s) lub po każdej operacji** —
   nie tylko przy zamknięciu, bo crash = utrata ustawień
+- **uszkodzony config zachowywany, nie kasowany po cichu**: przy błędzie
+  parsowania (`JSONDecodeError`) plik jest atomowo przenoszony na
+  `config.json.broken-<ts>` z `logger.warning`, dopiero potem start z
+  domyślnych — użytkownik nie traci po cichu preferencji, kopię można
+  zdiagnozować/odzyskać (nieczytelny plik / `OSError` → domyślne bez ruszania
+  pliku; standard v2.14)
 
 ### Motyw
 - tryb auto/jasny/ciemny, wybór zapamiętany
@@ -472,7 +548,10 @@ Każda aplikacja MUSI mieć:
 
 ### „O programie"
 - logo (ładowane warunkowo, placeholder gdy brak)
-- nazwa + wersja (czytana z `__version__`, nie hardcoded)
+- nazwa + wersja (czytana z `__version__`, nie hardcoded) — jedno źródło prawdy
+  przez `importlib.metadata.version(...)` z metadanych zainstalowanego pakietu
+  (statyczne `version` w `pyproject.toml`, fallback `0.0.0+unknown` z drzewa
+  źródeł), nie literał w kodzie — koniec rozjazdu tag↔`__version__` (standard v2.14)
 - link do GitHub + link do pomocy (przez `webbrowser.open`)
 - licencja
 
@@ -497,6 +576,11 @@ Każda aplikacja MUSI mieć:
 - **`upx=False` dla Qt** — UPX uszkadza DLL-e Qt; wyłącz w `.spec`
 - tkinter: hook `tkdnd` dla tkinterdnd2 w `.spec`
 - Qt: PySide6 plugins (platforms, styles) zwykle wykrywane automatycznie, ale sprawdź rozmiar
+- ciężki moduł Qt (np. WebEngine) wolno dołączyć, gdy jest funkcją produktu, a nie
+  przypadkową zależnością. Wymaga jawnego/warunkowego wariantu builda,
+  udokumentowanego kosztu rozmiaru i startu oraz testu gotowego artefaktu (w tym
+  procesów pomocniczych, pluginów, locales i zasobów). Inne nieużywane ciężkie
+  moduły nadal wykluczaj we wspólnej konfiguracji speców
 - DLL conflict (python3xx.dll) — izolacja przy wywołaniach subprocess
 - assets (logo, ikona) w `datas`, ładowane przez `sys._MEIPASS` w bundlu
 

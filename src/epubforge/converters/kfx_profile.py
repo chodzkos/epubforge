@@ -8,7 +8,9 @@ przygotowanie kopii EPUB-a (obejście językowe i SHY wyłącznie w ``kindle-pl-
    (:func:`~epubforge.core.kfx_detection.select_calibre_debug`) i stan wtyczki z
    rejestru TEJ instalacji (:func:`~epubforge.core.kfx_detection.query_kfx_plugin`).
    Każdy stan inny niż ``active`` (także nieudana sonda i timeout sondy) to
-   :class:`KfxDependencyError` — bez zgadywania i bez zastępczego silnika;
+   :class:`KfxDependencyError` — bez zgadywania i bez zastępczego silnika. Wsad
+   sonduje RAZ (:func:`resolve_kfx_context`) i przekazuje :class:`KfxConverterContext`
+   do każdej książki; pojedynczy eksport bez kontekstu sonduje od nowa;
 2. przygotowanie tymczasowego EPUB-a (:mod:`epubforge.converters.kfx_prepare`) w
    prywatnym, ukrytym katalogu W KATALOGU DOCELOWYM (ten sam FS → atomowy replace;
    wrapper Wine/Podman musi widzieć tylko ten katalog);
@@ -114,8 +116,25 @@ class KfxDependencyError(ConverterNotFoundError):
         self.log = log
 
 
-def check_kfx_dependencies() -> Path:
-    """Zwraca ścieżkę wybranego ``calibre-debug`` z AKTYWNĄ wtyczką KFX Output.
+@dataclass(frozen=True)
+class KfxConverterContext:
+    """Zależności KFX rozwiązane RAZ dla jednego wsadu (niezmienne, picklowalne).
+
+    Tworzy go :func:`resolve_kfx_context` na początku wsadu; wywołujący przekazuje go
+    jawnie do każdej książki (także do procesów roboczych ``--jobs``), więc nie ma
+    globalnego stanu ani cache. Bez kontekstu eksport sonduje zależności od nowa.
+
+    Attributes:
+        calibre_debug: wybrany ``calibre-debug`` z aktywną wtyczką KFX Output.
+        plugin_version: wersja wtyczki zgłoszona przez rejestr (informacyjnie).
+    """
+
+    calibre_debug: Path
+    plugin_version: str = ""
+
+
+def resolve_kfx_context() -> KfxConverterContext:
+    """Świeżo sonduje ``calibre-debug`` i rejestr wtyczki; zwraca kontekst wsadu.
 
     Raises:
         KfxDependencyError: brak ``calibre-debug``, wtyczka brakująca/wyłączona albo
@@ -124,7 +143,7 @@ def check_kfx_dependencies() -> Path:
     tool = select_calibre_debug()
     plugin = query_kfx_plugin(tool)
     if plugin.active and tool.path is not None:
-        return tool.path
+        return KfxConverterContext(tool.path, plugin.version)
     where = f" ({tool.path})" if tool.path is not None else ""
     detail = f" [{plugin.detail}]" if plugin.detail else ""
     raise KfxDependencyError(
@@ -132,6 +151,15 @@ def check_kfx_dependencies() -> Path:
         f"{plugin.hint}",
         cause=_PLUGIN_CAUSES[plugin.state],
     )
+
+
+def check_kfx_dependencies() -> Path:
+    """Zwraca ścieżkę wybranego ``calibre-debug`` z AKTYWNĄ wtyczką KFX Output.
+
+    Raises:
+        KfxDependencyError: jak :func:`resolve_kfx_context`.
+    """
+    return resolve_kfx_context().calibre_debug
 
 
 def run_kfx_export(
@@ -142,6 +170,7 @@ def run_kfx_export(
     on_line: LineSink | None = None,
     on_progress: ProgressSink | None = None,
     should_cancel: CancelCheck | None = None,
+    context: KfxConverterContext | None = None,
 ) -> ConversionResult:
     """Eksportuje ``source`` do ``target_dir/<stem>.kfx`` (wspólny potok sync/stream).
 
@@ -152,6 +181,8 @@ def run_kfx_export(
         on_line: ``None`` = tryb synchroniczny (log w ``result.log``); inaczej streaming.
         on_progress: sink postępu ``(NN, 100)`` z linii ``NN%``.
         should_cancel: predykat anulowania (ubija całe drzewo procesu).
+        context: kontekst wsadu z :func:`resolve_kfx_context` (bez ponownej sondy);
+            ``None`` = świeża sonda zależności (pojedynczy eksport).
 
     Raises:
         KfxDependencyError: brak wspólnej zależności.
@@ -161,11 +192,13 @@ def run_kfx_export(
     target_dir = Path(target_dir)
     if not source.is_file():
         raise KfxExportError(f"Plik źródłowy nie istnieje: {source}", cause=CAUSE_SOURCE_NOT_FOUND)
-    calibre_debug = check_kfx_dependencies()
+    calibre_debug = (context if context is not None else resolve_kfx_context()).calibre_debug
     target = target_dir / f"{source.stem}.kfx"
     work = _make_work_dir(target_dir)
     try:
-        prepared = work / "input.epub"
+        # Previewer pod Wine tworzy własny katalog od nazwy pliku wejściowego.
+        # Unikalna sama ścieżka nie chroni równoległych ani kolejnych eksportów.
+        prepared = work / f"input-{work.name.removeprefix('.epubforge-kfx-')}.epub"
         report = _prepare(source, prepared, options, on_line)
         if should_cancel is not None and should_cancel():
             return _cancelled(target, report)
@@ -371,8 +404,10 @@ __all__ = [
     "DEPENDENCY_CAUSES",
     "ENGINE",
     "KINDLE_PL_KFX",
+    "KfxConverterContext",
     "KfxDependencyError",
     "KfxExportError",
     "check_kfx_dependencies",
+    "resolve_kfx_context",
     "run_kfx_export",
 ]

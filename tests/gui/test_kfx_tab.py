@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pytestqt.qtbot import QtBot
 
-from epubforge.converters import ConversionResult, KfxOptions, MobiOptions
+from epubforge.converters import ConversionResult, KfxConverterContext, KfxOptions, MobiOptions
 from epubforge.core import Tool
 from epubforge.gui.tabs import kfx as kfx_module
 from epubforge.gui.tabs.kfx import KfxTab, _run_kfx_worker, _run_mobi_worker
@@ -125,10 +125,14 @@ def test_run_kfx_worker_calls_to_kfx(tmp_path: Path, monkeypatch: pytest.MonkeyP
         on_line: object,
         on_progress: object = None,
         should_cancel: object = None,
+        context: object = None,
     ) -> ConversionResult:
+        assert context == batch_context
         calls.append((source, target_dir, options))
         return ConversionResult(True, target_dir / f"{source.stem}.kfx", "", "calibre")
 
+    batch_context = KfxConverterContext(Path("/bin/calibre-debug"))
+    monkeypatch.setattr(kfx_module, "resolve_kfx_context", lambda: batch_context)
     monkeypatch.setattr(kfx_module, "to_kfx_streaming", fake_to_kfx_streaming)
     book = tmp_path / "book.epub"
     output = tmp_path / "out"
