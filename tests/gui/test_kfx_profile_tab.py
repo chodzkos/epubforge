@@ -12,6 +12,7 @@ from epubforge.converters.kfx_profile import CAUSE_KFX_OUTPUT_MISSING, CAUSE_NO_
 from epubforge.core import Tool
 from epubforge.gui.tabs import kfx as kfx_module
 from epubforge.gui.tabs.kfx import KfxTab, _run_kfx_worker
+from epubforge.gui.tabs.kfx_profile import KfxProfileSection
 from epubforge.gui.widgets import LogView
 
 pytestmark = pytest.mark.gui
@@ -139,3 +140,14 @@ def test_recipe_worker_stops_on_shared_dependency(
     text = "\n".join(t for t, _level in lines)
     assert CAUSE_KFX_OUTPUT_MISSING in text
     assert "pominięto plików: 1" in text
+
+
+def test_build_options_ignores_polish_options_for_standard_profile(qtbot: QtBot) -> None:
+    """Opcje ``kindle-pl-kfx`` nie przeciekają do profilu ``standard``."""
+    section = KfxProfileSection()
+    qtbot.addWidget(section)
+    section.set_profile("kindle-pl-kfx")
+    section.repair_spaces_check.setChecked(True)
+    section.clean_invisible_check.setChecked(True)
+    section.set_profile("standard")
+    assert section.build_options(fix_epub_first=False) == KfxOptions(fix_epub_first=False)

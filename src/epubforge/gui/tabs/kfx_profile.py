@@ -13,7 +13,7 @@ from typing import cast
 from PySide6.QtWidgets import QButtonGroup, QCheckBox, QLabel, QRadioButton, QVBoxLayout, QWidget
 
 from epubforge.converters import KINDLE_PL_KFX
-from epubforge.converters.to_kfx import KfxProfile
+from epubforge.converters.to_kfx import KfxOptions, KfxProfile
 from epubforge.gui.widgets import Section
 from epubforge.i18n import _
 
@@ -91,16 +91,21 @@ class KfxProfileSection(Section):
             if button.property("profile") == profile:
                 button.setChecked(True)
 
-    def option_kwargs(self) -> dict[str, object]:
-        """Argumenty ``KfxOptions`` zależne od profilu."""
+    def build_options(self, *, fix_epub_first: bool) -> KfxOptions:
+        """Składa :class:`KfxOptions` z wybranego profilu i jego opcji.
+
+        Opcje ``kindle-pl-kfx`` trafiają do wyniku tylko dla tego profilu; profil
+        ``standard`` zostawia domyślne wartości :class:`KfxOptions`.
+        """
         if self.profile() != KINDLE_PL_KFX:
-            return {"profile": "standard"}
-        return {
-            "profile": KINDLE_PL_KFX,
-            "hyphenate": self.hyphenate_check.isChecked(),
-            "clean_invisible": self.clean_invisible_check.isChecked(),
-            "repair_spaces": self.repair_spaces_check.isChecked(),
-        }
+            return KfxOptions(fix_epub_first=fix_epub_first, profile="standard")
+        return KfxOptions(
+            fix_epub_first=fix_epub_first,
+            profile=KINDLE_PL_KFX,
+            hyphenate=self.hyphenate_check.isChecked(),
+            clean_invisible=self.clean_invisible_check.isChecked(),
+            repair_spaces=self.repair_spaces_check.isChecked(),
+        )
 
     def _on_toggled(self, checked: bool) -> None:
         """Pokazuje opcje profilu ``kindle-pl-kfx`` tylko dla tego profilu."""

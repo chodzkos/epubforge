@@ -447,9 +447,13 @@ class Tools:
 
         Pod Linuksem z Calibre w Wine/Podman wystarczy wrapper o tej nazwie w ``PATH``
         albo override ``calibre_debug`` w sekcji ``overrides`` configu.
+
+        Dostępność = znaleziony plik (jak przy override). Wersja jest tylko informacyjna:
+        :func:`chodzkos_detection.probe_tool` ma stały limit 5 s, a start Calibre pod
+        Wine bywa dłuższy — nieudana sonda ``--version`` daje pustą wersję, NIE brak
+        narzędzia. Gotowość potwierdza dopiero sonda rejestru wtyczki (limit 30 s).
         """
-        return _make_tool(
-            "calibre_debug",
+        path = _find_executable(
             _exe_names("calibre-debug"),
             [
                 *_env_dirs("Calibre2", "Calibre"),
@@ -458,6 +462,9 @@ class Tools:
                 Path("/Applications/calibre.app/Contents/MacOS"),
             ],
         )
+        if path is None:
+            return Tool(name="calibre_debug", path=None, version="", available=False)
+        return Tool("calibre_debug", path, _probe_version(path, name="calibre_debug"), True)
 
     @staticmethod
     def calibredb() -> Tool:

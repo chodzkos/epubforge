@@ -260,3 +260,29 @@ def test_environment_blocked_without_calibre_debug() -> None:
     assert data["kfx_output"]["state"] == "no-calibre-debug"
     assert data["kindle_previewer"]["status"] == "unknown"
     assert data["kindle_previewer"]["hint_path"] == str(Path("/kp3"))
+
+
+def test_calibre_debug_stays_available_when_version_probe_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Wolny start Calibre (Wine) przekracza 5 s sondy ``--version`` — to NIE brak narzędzia."""
+    monkeypatch.setattr(
+        detection,
+        "find_tool",
+        lambda name, extra: (
+            "/opt/calibre/calibre-debug" if name.startswith("calibre-debug") else None
+        ),
+    )
+    monkeypatch.setattr(
+        detection, "probe_tool", lambda name, **kwargs: {"available": False, "version": ""}
+    )
+    tool = Tools.calibre_debug()
+    assert tool == Tool("calibre_debug", Path("/opt/calibre/calibre-debug"), "", True)
+    # Sonda rejestru wtyczki dostaje więc ścieżkę zamiast stanu ``no-calibre-debug``.
+    assert tool.available and tool.path is not None
+
+
+def test_calibre_debug_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(detection, "find_tool", lambda name, extra: None)
+    monkeypatch.setattr(detection, "probe_tool", lambda name, **kwargs: pytest.fail())
+    assert Tools.calibre_debug() == Tool("calibre_debug", None, "", False)

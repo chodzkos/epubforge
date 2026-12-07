@@ -274,10 +274,7 @@ class KfxTab(QWidget):
 
     def _build_options_obj(self) -> KfxOptions:
         """Składa KfxOptions z aktualnego stanu formularza."""
-        return KfxOptions(
-            fix_epub_first=self.fix_epub_check.isChecked(),
-            **self.profile_section.option_kwargs(),  # type: ignore[arg-type]
-        )
+        return self.profile_section.build_options(fix_epub_first=self.fix_epub_check.isChecked())
 
     def _build_mobi_options(self) -> MobiOptions:
         """Składa MobiOptions z aktualnego stanu formularza."""
