@@ -248,7 +248,14 @@ epubforge stats book.epub --report stats.html --top 50
 epubforge kfx book.epub                          # auto: Calibre+KFX Output, potem Kindle Previewer
 epubforge kfx book.epub --engine calibre
 epubforge kfx book.epub --engine kindle-previewer
+# Polski KFX (PDOC) przez calibre-debug + KFX Output, dzielenie wyrazów, raport JSON
+epubforge kfx book.epub --profile kindle-pl-kfx --output-dir wyniki --json
+epubforge doctor --json                          # stan calibre-debug / KFX Output
 ```
+
+Profil `kindle-pl-kfx` opisuje [docs/kindle-pl-kfx.md](docs/kindle-pl-kfx.md)
+(argv, schemat JSON, kody wyjścia, Wine/Podman), a próbę na czytniku —
+[docs/kindle-usb-test.md](docs/kindle-usb-test.md).
 
 ### Batch i dry-run w CLI
 
@@ -265,6 +272,8 @@ otwartym EPUB-ie i zapisują plik raz na końcu, a kroki eksportu pracują dopie
 na zapisanym pliku. Wbudowane receptury:
 
 - `kindle-pl` — CSS fixer, typografia PL, hyphenacja PL, eksport do MOBI.
+- `kindle-pl-kfx` — eksport KFX (PDOC) przez Calibre KFX Output z polskim dzieleniem
+  na tymczasowej kopii; wspólne zależności sprawdzane raz przed wsadem.
 - `czytnik-epub` — CSS fixer, typografia PL i preset `reader-friendly`.
 
 Dostępne kroki fixerów: `fix_css`, `typography`, `hyphenate`, `optimize_images`,
@@ -486,6 +495,7 @@ python build/compile_locales.py
 |---|---|---|
 | **Calibre + wtyczka KFX Output** | zalecany | sprawdzony, mniej wrażliwy na formatowanie |
 | Kindle Previewer 3 | eksperymentalny | wrażliwy na nieidealne formatowanie EPUB |
+| Profil `kindle-pl-kfx` | nowy | `calibre-debug -r "KFX Output"`, polskie dzielenie — [opis](docs/kindle-pl-kfx.md) |
 
 ### Do uruchomienia
 - Python 3.10+ (jeśli nie używasz .exe)

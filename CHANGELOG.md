@@ -8,6 +8,16 @@ projekt stosuje [Semantic Versioning](https://semver.org/lang/pl/).
 ## [Unreleased]
 
 ### Added
+- **Profil `kindle-pl-kfx`** — eksport polskich książek do KFX (PDOC) bezpośrednio
+  przez `calibre-debug -r "KFX Output"` (CLI `kfx --profile`, receptura, GUI).
+  Tymczasowa kopia EPUB-a z dzieleniem Pyphen (istniejące SHY zachowane,
+  `hyphens: manual`), obejście `lang="en"` z zachowaniem fragmentów obcojęzycznych
+  i `dc:language`; opcjonalne czyszczenie niewidocznych znaków i naprawa spacji w
+  nazwach zasobów. Atomowa podmiana KFX tylko po sukcesie (rc 0, brak `ERROR:`,
+  niepusty plik). `kfx --json` zwraca jeden obiekt `epubforge.kfx/1` ze stabilną
+  przyczyną błędu; `doctor --json` raportuje `calibre-debug`, rzeczywisty stan
+  wtyczki KFX Output i Previewer jako nieznany do czasu eksportu. Profil `kindle-pl`
+  nadal eksportuje MOBI. Zob. `docs/kindle-pl-kfx.md`.
 - **Handoff do Sigila i Calibre Editor z Edytora oraz Walidacji** — widoczne
   przyciski w pierwszych paskach akcji przekazują cały aktualny EPUB przez wspólny
   helper. Stan odzwierciedla wybór pliku i detekcję narzędzia; Walidacja blokuje
