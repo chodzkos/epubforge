@@ -73,7 +73,7 @@
 - **⌨️ CLI** — `epubforge convert/fix/meta/kfx ...` z linii poleceń
 - **🖥️ GUI** — desktopowa aplikacja z motywem jasnym i ciemnym
 - **🔄 Konwersja** TXT / DOCX / HTML / MD / ODT / RTF / PDF → EPUB
-- **📚 Eksport Kindle** — EPUB → KFX / MOBI / AZW3 (Calibre zalecane; KP3/kindlegen opcjonalnie)
+- **📚 Eksport Kindle** — EPUB → KFX / MOBI / AZW3 (KFX przez Calibre + KFX Output; MOBI też przez kindlegen)
 - **🧩 Receptury TOML** — zapisane pipeline'y `fix_css → typography → hyphenate → export` dla CLI i GUI
 - **✂️ Hyphenation** — dzielenie wyrazów dla 50+ języków
 - **🇵🇱 Typografia** — cudzysłowy typograficzne (pl/en/de), pauzy w dialogach, wielokropek, twarde spacje po sierotach
@@ -244,18 +244,18 @@ epubforge meta book.epub --title "Nowy tytuł" --author "Jan Kowalski"
 # Statystyki książki (+ raport HTML)
 epubforge stats book.epub --report stats.html --top 50
 
-# Konwersja do KFX (silnik: auto [domyślnie], calibre, kindle-previewer)
-epubforge kfx book.epub                          # auto: Calibre+KFX Output, potem Kindle Previewer
-epubforge kfx book.epub --engine calibre
-epubforge kfx book.epub --engine kindle-previewer
-# Polski KFX (PDOC) przez calibre-debug + KFX Output, dzielenie wyrazów, raport JSON
+# Konwersja do KFX (PDOC) — zawsze calibre-debug -r "KFX Output"
+epubforge kfx book.epub                          # profil standard
+# Polski KFX: dzielenie wyrazów + obejście językowe Kindle, raport JSON
 epubforge kfx book.epub --profile kindle-pl-kfx --output-dir wyniki --json
-epubforge doctor --json                          # stan calibre-debug / KFX Output
+epubforge doctor --json                          # stan calibre-debug / wtyczki KFX Output
+# --engine auto|calibre|kindle-previewer to już tylko aliasy zgodności (ta sama ścieżka)
 ```
 
-Profil `kindle-pl-kfx` opisuje [docs/kindle-pl-kfx.md](docs/kindle-pl-kfx.md)
-(argv, schemat JSON, kody wyjścia, Wine/Podman), a próbę na czytniku —
-[docs/kindle-usb-test.md](docs/kindle-usb-test.md).
+Eksport KFX opisuje [docs/kindle-pl-kfx.md](docs/kindle-pl-kfx.md) (stan wtyczki,
+argv, schemat JSON, kody wyjścia, Linux/Wine), a próbę na czytniku —
+[docs/kindle-usb-test.md](docs/kindle-usb-test.md) z próbką
+[tests/fixtures/Próba Kindle PL.epub](tests/fixtures/Próba%20Kindle%20PL.epub).
 
 ### Batch i dry-run w CLI
 
@@ -491,11 +491,14 @@ python build/compile_locales.py
 
 ### Konwersja EPUB → KFX
 
-| Silnik | Status | Uwagi |
-|---|---|---|
-| **Calibre + wtyczka KFX Output** | zalecany | sprawdzony, mniej wrażliwy na formatowanie |
-| Kindle Previewer 3 | eksperymentalny | wrażliwy na nieidealne formatowanie EPUB |
-| Profil `kindle-pl-kfx` | nowy | `calibre-debug -r "KFX Output"`, polskie dzielenie — [opis](docs/kindle-pl-kfx.md) |
+Jedna ścieżka: `calibre-debug -r "KFX Output"` (wtyczka sama uruchamia Kindle
+Previewer). Dawny eksport przez `ebook-convert` i bezpośredni Kindle Previewer
+usunięto; `--engine` zostaje jako alias zgodności.
+
+| Profil | Uwagi |
+|---|---|
+| `standard` (domyślny) | bez zmian w tekście |
+| `kindle-pl-kfx` | polskie dzielenie wyrazów + obejście językowe — [opis](docs/kindle-pl-kfx.md) |
 
 ### Do uruchomienia
 - Python 3.10+ (jeśli nie używasz .exe)
@@ -504,7 +507,7 @@ python build/compile_locales.py
   - [pdf2md](https://github.com/chodzkos/pdf2md) — zalecany silnik PDF → EPUB (+ handoff „Otwórz w pdf2md")
   - [Calibre](https://calibre-ebook.com) — fallback + KFX
   - [Sigil](https://sigil-ebook.com) — edytor EPUB
-  - [Kindle Previewer 3](https://www.amazon.com/gp/feature.html?ie=UTF8&docId=1000765261) — KFX (experimental)
+  - [Kindle Previewer 3](https://www.amazon.com/gp/feature.html?ie=UTF8&docId=1000765261) — wymagany przez wtyczkę KFX Output (uruchamia go sama)
   - [Temurin JRE 17+](https://adoptium.net/) + [EpubCheck 5.x](https://github.com/w3c/epubcheck/releases) — walidacja EPUB (`epubforge check` / zakładka **Walidacja**); rozpakuj `epubcheck.jar` do `<config>/epubcheck/epubcheck.jar` lub wskaż go w GUI
   - [DAISY Ace](https://daisy.github.io/ace/) (`npm install -g @daisy/ace`, wymaga Node.js) — audyt dostępności EPUB (`epubforge a11y` / przycisk w zakładce **Walidacja**)
   - `pip install ".[stats]"` — wykrywanie języka w statystykach (langdetect); bez tego język brany jest z metadanych

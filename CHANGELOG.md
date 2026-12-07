@@ -18,6 +18,7 @@ projekt stosuje [Semantic Versioning](https://semver.org/lang/pl/).
   przyczyną błędu; `doctor --json` raportuje `calibre-debug`, rzeczywisty stan
   wtyczki KFX Output i Previewer jako nieznany do czasu eksportu. Profil `kindle-pl`
   nadal eksportuje MOBI. Zob. `docs/kindle-pl-kfx.md`.
+
 - **Handoff do Sigila i Calibre Editor z Edytora oraz Walidacji** — widoczne
   przyciski w pierwszych paskach akcji przekazują cały aktualny EPUB przez wspólny
   helper. Stan odzwierciedla wybór pliku i detekcję narzędzia; Walidacja blokuje
@@ -126,6 +127,25 @@ projekt stosuje [Semantic Versioning](https://semver.org/lang/pl/).
   we wszystkich parserach, bez zmiany domyślnego zachowania.
 
 ### Changed
+- **Jeden potok KFX dla wszystkich opcji** — `to_kfx`, `to_kfx_streaming`, CLI
+  `kfx`, receptury i GUI eksportują zawsze transakcyjnie przez
+  `calibre-debug -r "KFX Output"`; profil `kindle-pl-kfx` dokłada tylko
+  przygotowanie językowe. `--engine auto|calibre|kindle-previewer` (i
+  `KfxOptions.engine`) zostają jako aliasy zgodności. MOBI/AZW3 bez zmian.
+- **Stan wtyczki KFX Output z rejestru wybranej instalacji** — `doctor --json` i
+  eksport pytają `calibre-debug -c` (`find_plugin` / `is_disabled`) tego samego
+  `calibre-debug`; stany `active` / `disabled` / `missing` / `probe-failed` /
+  `probe-timeout` ze wskazówką naprawy. Nowe przyczyny `kfx_output_probe_failed`,
+  `kfx_output_probe_timeout`, `wine_setup_missing`, `invalid_arguments`. Doctor
+  raportuje `prerequisites_met` i `export_ready` (`"unknown"` albo `false`) zamiast
+  `ready`.
+- **Wsad KFX** — brak wspólnej zależności (także Previewer/Wine wykryte w trakcie)
+  przerywa wsad w CLI `run` i GUI (Eksport Kindle, receptury w Naprawie); błąd
+  pojedynczej książki nie.
+- **`kindle-pl-kfx`** dzieli wyłącznie tekst polski (fragmenty obcojęzyczne bez
+  zmian), używa wspólnej funkcji Pyphen z fixera dzielenia, czyszczenie znaków
+  niewidocznych deleguje do reguły typografii `clean_invisible`, a odwołania CSS
+  przy naprawie spacji przepisuje parserem tinycss2.
 - **`make_scrollable` przeniesione do `chodzkos-gui-kit` 0.5.2** — lokalny
   `gui/widgets/scroll.py` usunięty; `gui/widgets/__init__` re-eksportuje helper
   z kitu (`qt/widgets`), więc ~7 zakładek importuje bez zmian. EpubForge był
@@ -154,6 +174,12 @@ projekt stosuje [Semantic Versioning](https://semver.org/lang/pl/).
   i weryfikacja pochodzenia" wraz z **checklistą ustawień repozytorium** (branch
   protection/ruleset, wymagane statusy `Tests`/`CodeQL`/`Package`/`Security tests`,
   secret scanning, Dependabot, Private Vulnerability Reporting).
+
+### Removed
+- Eksport KFX przez `ebook-convert` i bezpośredni Kindle Previewer (fałszywe
+  sukcesy), wybór silnika KFX w GUI, wykrywanie wtyczki po pliku ZIP
+  (`Tools.calibre_kfx_plugin`, `config["kfx_plugin"]`) oraz ostrzeżenia
+  `plugin_state_unknown` i `missing_hyphenation_dictionary`.
 
 ### Security
 - **Bezpieczny model niezaufanego EPUB** (`core/_archive.py`): archiwum jest

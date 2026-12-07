@@ -83,11 +83,13 @@ Błędy: `ConverterNotFoundError` (brak narzędzia), `ConversionError` (proces z
 from pathlib import Path
 from epubforge.converters import KfxOptions, MobiOptions, to_kfx, to_mobi
 
-# KFX (folder docelowy — plik dostaje nazwę źródła)
-to_kfx(Path("book.epub"), Path("out/"), KfxOptions(engine="auto", fix_epub_first=True))
+# KFX (PDOC) — każdy profil: calibre-debug -r "KFX Output", transakcyjnie
+# (folder docelowy — plik dostaje nazwę źródła). `engine` to tylko alias zgodności.
+to_kfx(Path("book.epub"), Path("out/"), KfxOptions(fix_epub_first=True))
 
-# Polski KFX (PDOC): calibre-debug -r "KFX Output", dzielenie na tymczasowej kopii.
-# Błędy: KfxDependencyError / KfxExportError z atrybutem .cause; ostrzeżenia w result.warnings.
+# Polski KFX: dodatkowo dzielenie wyrazów i obejście językowe na tymczasowej kopii.
+# Błędy: KfxDependencyError (wspólna zależność) / KfxExportError (ten plik) z .cause;
+# ostrzeżenia w result.warnings. Stan środowiska: core.kfx_detection.probe_kfx_environment().
 to_kfx(Path("book.epub"), Path("out/"), KfxOptions(profile="kindle-pl-kfx", timeout=900))
 
 # MOBI / AZW3 (pełna ścieżka docelowa)
