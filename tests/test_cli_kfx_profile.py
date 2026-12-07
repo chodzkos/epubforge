@@ -119,7 +119,7 @@ def test_subprocess_json_inactive_plugin(tmp_path: Path, book: Path) -> None:
     fake = install_fake_kfx_env(tmp_path)
     proc = _cli(fake, "ok", str(book), "--profile", "kindle-pl-kfx", "--json", plugin="disabled")
     assert proc.returncode == 2
-    assert _single_json(proc.stdout)["error"]["cause"] == "kfx_output_missing"
+    assert _single_json(proc.stdout)["error"]["cause"] == "kfx_output_disabled"
 
 
 @posix_only

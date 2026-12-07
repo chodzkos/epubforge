@@ -56,3 +56,23 @@ def test_doctor_queries_disabled_plugin_in_export_installation(tmp_path: Path) -
     assert kfx["calibre_debug"]["path"] == str(wrapper)
     assert kfx["kfx_output"]["state"] == "disabled"
     assert kfx["kindle_previewer"]["status"] == "unknown"
+    source = Path(__file__).parent / "fixtures" / "Próba Kindle PL.epub"
+    export = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "epubforge",
+            "kfx",
+            str(source),
+            "--profile",
+            "kindle-pl-kfx",
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--json",
+        ],
+        env=env,
+        capture_output=True,
+        timeout=60,
+    )
+    assert export.returncode == 2
+    assert json.loads(export.stdout)["error"]["cause"] == "kfx_output_disabled"

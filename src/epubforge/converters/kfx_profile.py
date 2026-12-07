@@ -58,6 +58,7 @@ CAUSE_SOURCE_NOT_FOUND: Final = "source_not_found"
 CAUSE_INVALID_EPUB: Final = "invalid_epub"
 CAUSE_CALIBRE_DEBUG_MISSING: Final = "calibre_debug_missing"
 CAUSE_KFX_OUTPUT_MISSING: Final = "kfx_output_missing"
+CAUSE_KFX_OUTPUT_DISABLED: Final = "kfx_output_disabled"
 CAUSE_KINDLE_PREVIEWER_MISSING: Final = "kindle_previewer_missing"
 CAUSE_CONVERSION_FAILED: Final = "conversion_failed"
 CAUSE_CONVERSION_ERROR_REPORTED: Final = "conversion_error_reported"
@@ -65,7 +66,12 @@ CAUSE_NO_OUTPUT: Final = "no_output"
 CAUSE_TIMEOUT: Final = "timeout"
 CAUSE_OUTPUT_WRITE_FAILED: Final = "output_write_failed"
 DEPENDENCY_CAUSES: Final = frozenset(
-    {CAUSE_CALIBRE_DEBUG_MISSING, CAUSE_KFX_OUTPUT_MISSING, CAUSE_KINDLE_PREVIEWER_MISSING}
+    {
+        CAUSE_CALIBRE_DEBUG_MISSING,
+        CAUSE_KFX_OUTPUT_MISSING,
+        CAUSE_KFX_OUTPUT_DISABLED,
+        CAUSE_KINDLE_PREVIEWER_MISSING,
+    }
 )
 
 WARNING_PLUGIN_STATE_UNKNOWN: Final = "plugin_state_unknown"
@@ -118,6 +124,11 @@ def check_kfx_dependencies() -> tuple[Path, list[ConversionWarning]]:
             cause=CAUSE_CALIBRE_DEBUG_MISSING,
         )
     plugin = query_kfx_plugin(tool)
+    if plugin.state == "disabled":
+        raise KfxDependencyError(
+            f"Włącz wtyczkę {PLUGIN_NAME} w ustawieniach calibre ({tool.path}).",
+            cause=CAUSE_KFX_OUTPUT_DISABLED,
+        )
     if plugin.known_inactive:
         raise KfxDependencyError(
             f"Wtyczka Calibre {PLUGIN_NAME} nie jest aktywna w instalacji {tool.path} "

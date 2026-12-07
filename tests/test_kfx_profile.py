@@ -202,7 +202,8 @@ def test_inactive_plugin(
     monkeypatch.setenv("FAKE_KFX_PLUGIN", state)
     with pytest.raises(ConverterNotFoundError) as info:
         to_kfx(book, tmp_path / "out", PROFILE)
-    assert getattr(info.value, "cause", None) == "kfx_output_missing"
+    expected = "kfx_output_disabled" if state == "disabled" else "kfx_output_missing"
+    assert getattr(info.value, "cause", None) == expected
     assert not fake.argv_file.exists()  # konwersji nie uruchomiono
 
 
