@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, TypeAlias
 
+from epubforge.converters import KfxOptions
+from epubforge.converters.kfx_profile import KfxConverterContext, resolve_kfx_context
 from epubforge.recipes import (
     STEP_REGISTRY,
     OutputLayout,
@@ -137,3 +139,17 @@ def describe_conflict(conflict: OutputConflict) -> str:
     if conflict.kind == "duplicate-step":
         return f"{conflict.path}: powtórzony krok eksportu dla {sources}"
     return f"{conflict.path}: plik już istnieje (użyj --force, aby nadpisać) — z {sources}"
+
+
+def resolve_recipe_kfx_context(recipe: Recipe) -> KfxConverterContext | None:
+    """Preflight zależności KFX wsadu: JEDNA świeża sonda albo ``None`` bez kroku ``to_kfx``.
+
+    Zwrócony kontekst wywołujący przekazuje do :func:`~epubforge.recipes.run_recipe`
+    (``kfx_context``) dla każdego pliku TEGO wsadu — kolejny wsad sonduje od nowa.
+
+    Raises:
+        KfxDependencyError: brak wspólnej zależności KFX (każdy profil).
+    """
+    if not any(isinstance(step.options, KfxOptions) for step in recipe.steps):
+        return None
+    return resolve_kfx_context()

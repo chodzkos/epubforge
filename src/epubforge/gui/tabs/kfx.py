@@ -28,8 +28,10 @@ from PySide6.QtWidgets import (
 )
 
 from epubforge.converters import (
+    KfxConverterContext,
     KfxOptions,
     MobiOptions,
+    resolve_kfx_context,
     to_kfx_streaming,
     to_mobi_streaming,
 )
@@ -370,15 +372,20 @@ def _run_kfx_worker(
 
     Brak wspólnej zależności (``ConverterNotFoundError``) przerywa wsad — kolejne
     pliki i tak by się nie udały; błąd pojedynczej książki nie zatrzymuje reszty.
+    Zależności (``calibre-debug`` + wtyczka) są sondowane RAZ na wsad, przy pierwszej
+    książce; kontekst trafia do każdej kolejnej.
     """
     succeeded = 0
     total = len(files)
+    context: KfxConverterContext | None = None
     for index, source in enumerate(files):
         if should_cancel():
             break
         emit_line(f"→ {source.name}", "cmd")
         emit_progress(0, 100)
         try:
+            if context is None:
+                context = resolve_kfx_context()
             result = to_kfx_streaming(
                 source,
                 resolve_output_dir(target_dir, source),
@@ -386,6 +393,7 @@ def _run_kfx_worker(
                 on_line=emit_line,
                 on_progress=emit_progress,
                 should_cancel=should_cancel,
+                context=context,
             )
         except ConverterNotFoundError as exc:
             emit_dependency_abort(emit_line, exc, skipped=total - index - 1)

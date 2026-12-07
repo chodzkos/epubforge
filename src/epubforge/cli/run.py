@@ -9,11 +9,10 @@ from pathlib import Path
 from typing import cast
 
 from epubforge.cli._batch import BatchAbortError, format_dry_run, run_batch
-from epubforge.converters import KfxOptions
 from epubforge.converters.kfx_profile import (
+    KfxConverterContext,
     KfxDependencyError,
     KfxExportError,
-    check_kfx_dependencies,
 )
 from epubforge.core.exceptions import ConversionError
 from epubforge.i18n import _
@@ -26,18 +25,27 @@ from epubforge.recipes import (
     resolve_recipe,
     run_recipe,
 )
-from epubforge.recipes_plan import describe_conflict, plan_recipe_outputs
+from epubforge.recipes_plan import (
+    describe_conflict,
+    plan_recipe_outputs,
+    resolve_recipe_kfx_context,
+)
 
 
 @dataclass(frozen=True)
 class _RunPayload:
-    """Picklowalne opcje pracy dla pojedynczego pliku."""
+    """Picklowalne opcje pracy dla pojedynczego pliku.
+
+    ``kfx_context`` — zależności KFX rozwiązane RAZ w preflighcie tego wsadu (także dla
+    procesów ``--jobs``); ``None`` bez kroku ``to_kfx`` i w ``--dry-run``.
+    """
 
     recipe: Recipe
     out_dir: Path | None
     dry_run: bool
     diff_full: bool
     layout: OutputLayout
+    kfx_context: KfxConverterContext | None = None
 
 
 def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -103,13 +111,15 @@ def run(args: argparse.Namespace) -> int:
 
     # Preflight: przewidź wszystkie ścieżki wyjściowe i przerwij PRZED pierwszym
     # zapisem, jeśli są kolizje. Dry-run pomija eksport, więc pomija też preflight.
+    kfx_context: KfxConverterContext | None = None
     if not args.dry_run:
         conflict_code = _check_output_conflicts(recipe, args)
         if conflict_code is not None:
             return conflict_code
-        dependency_code = _check_common_dependencies(recipe)
-        if dependency_code is not None:
-            return dependency_code
+        try:
+            kfx_context = resolve_recipe_kfx_context(recipe)
+        except KfxDependencyError as exc:
+            return _report_common_dependency(exc)
 
     payload = _RunPayload(
         recipe=recipe,
@@ -117,6 +127,7 @@ def run(args: argparse.Namespace) -> int:
         dry_run=args.dry_run,
         diff_full=args.diff_full,
         layout=args.output_layout,
+        kfx_context=kfx_context,
     )
     return run_batch(args.files, jobs=args.jobs, handler=_run_recipe_for_path, payload=payload)
 
@@ -149,25 +160,14 @@ def _check_output_conflicts(recipe: Recipe, args: argparse.Namespace) -> int | N
     return 2
 
 
-def _uses_kfx(recipe: Recipe) -> bool:
-    """Czy receptura eksportuje do KFX (każdy profil idzie przez KFX Output)."""
-    return any(isinstance(step.options, KfxOptions) for step in recipe.steps)
-
-
-def _check_common_dependencies(recipe: Recipe) -> int | None:
-    """Sprawdza RAZ wspólne zależności wsadu (zamiast powtarzać ten sam błąd per plik)."""
-    if not _uses_kfx(recipe):
-        return None
-    try:
-        check_kfx_dependencies()
-    except KfxDependencyError as exc:
-        print(
-            _("Błąd wspólnej zależności [{cause}]: {error}").format(cause=exc.cause, error=exc),
-            file=sys.stderr,
-        )
-        print(_("Nie przetworzono żadnego pliku."), file=sys.stderr)
-        return 2
-    return None
+def _report_common_dependency(exc: KfxDependencyError) -> int:
+    """Raportuje brak wspólnej zależności wykryty RAZ przed wsadem (kod 2)."""
+    print(
+        _("Błąd wspólnej zależności [{cause}]: {error}").format(cause=exc.cause, error=exc),
+        file=sys.stderr,
+    )
+    print(_("Nie przetworzono żadnego pliku."), file=sys.stderr)
+    return 2
 
 
 def _run_recipe_for_path(path: Path, raw_payload: object) -> str:
@@ -199,6 +199,7 @@ def _run_recipe_for_path_unchecked(path: Path, raw_payload: object) -> str:
         emit_line,
         dry_run=payload.dry_run,
         dry_run_formatter=lambda epub: format_dry_run(epub, diff_full=payload.diff_full),
+        kfx_context=payload.kfx_context,
     )
     if outputs:
         rendered = ", ".join(str(output) for output in outputs)

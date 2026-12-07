@@ -270,6 +270,16 @@ Inne: `invalid_arguments` (kod `2`), `cancelled` (kod `130`).
 Gdy ich brak — kod `2`, komunikat „Błąd wspólnej zależności [przyczyna]” i żaden
 plik nie jest przetwarzany.
 
+Wynik tej jednej sondy (niezmienny, serializowalny `KfxConverterContext`: ścieżka
+`calibre-debug` + wersja wtyczki) jest przekazywany do każdej książki wsadu — także
+do procesów roboczych `--jobs N` (również przy starcie `spawn`). Wsad N książek
+uruchamia więc `calibre-debug` dokładnie **1×** `--version`, **1×** sondę rejestru
+(`-c`) i **N×** eksport (`-r "KFX Output"`), zamiast sondować przed każdą książką.
+Kontekst żyje tylko w obrębie jednego wsadu: każdy kolejny wsad i każde pojedyncze
+`epubforge kfx` sondują od nowa (brak globalnego cache i stanu w środowisku).
+Biblioteka: `resolve_kfx_context()` + `to_kfx(..., context=...)` /
+`run_recipe(..., kfx_context=...)`; bez kontekstu eksport sonduje sam.
+
 Zależności widoczne dopiero w trakcie eksportu (`kindle_previewer_missing`,
 `wine_setup_missing`) są oznaczone `(wspólna zależność)` i **przerywają** wsad:
 pozostałe pliki są pomijane, a na stderr trafia „Przerwano wsad — pominięto
@@ -280,7 +290,8 @@ pozostałych.
 To samo zachowanie ma GUI: zakładka **Eksport Kindle** (format KFX, wybór profilu
 `Standardowy` / `kindle-pl-kfx`) oraz uruchamianie receptur w zakładce **Napraw**.
 Log idzie do LogView; błąd wspólnej zależności kończy wsad z informacją, ile plików
-pominięto. Wyboru „silnika KFX” w GUI już nie ma.
+pominięto. GUI sonduje zależności raz na wsad (przy pierwszej książce) i używa tego
+samego kontekstu dla pozostałych. Wyboru „silnika KFX” w GUI już nie ma.
 
 ## `doctor`
 
@@ -351,7 +362,7 @@ Materiał testowy: [`tests/fixtures/Próba Kindle PL.epub`](../tests/fixtures/Pr
 | EPUBCheck 5.4.0 — źródło i kopia przygotowana przez `kindle-pl-kfx` | **0 błędów, 0 ostrzeżeń** |
 | Izolowany calibre 9.20 + KFX Output 2.23.0, wtyczka wyłączona | `--help` wtyczki nadal kod 0; `doctor --json` → `disabled` |
 | Ta sama instalacja, wtyczka włączona | `doctor --json` → `active`, Previewer `unknown`; eksport dotarł do wyszukania Previewera i zakończył się `kindle_previewer_missing` (kod 2); **nie powstał żaden KFX**, źródło i poprzedni wynik nietknięte |
-| Pełna konwersja z działającym Previewerem | **oczekuje** |
+| Pełna konwersja z działającym Previewerem | **przeszła** na Linuksie (Previewer 4.0.6 / Wine Staging 11.23); [KFX i zapis CLI](kindle-usb-test.md#wynik-próby-integracyjnej-linux) |
 | Kindle przez USB: podziały wyrazów, słownik, niemiecki cytat, okładka/miniatura | **oczekuje** — procedura: [`docs/kindle-usb-test.md`](kindle-usb-test.md) |
 
 Testy regresji:
