@@ -51,7 +51,7 @@ epubforge presets list
 epubforge run kindle-pl *.epub --out-dir ./out
 
 # Eksport Kindle
-epubforge kfx book.epub --engine calibre
+epubforge kfx book.epub --profile kindle-pl-kfx --json   # calibre-debug + KFX Output
 epubforge mobi book.epub --format azw3 --engine calibre
 ```
 

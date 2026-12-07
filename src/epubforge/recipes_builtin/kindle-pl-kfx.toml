@@ -1,0 +1,15 @@
+name = "kindle-pl-kfx"
+description = "Polski EPUB -> KFX przez calibre-debug + KFX Output (dzielenie wyrazow, obejscie jezykowe Kindle)"
+
+# Profil pracuje na TYMCZASOWEJ kopii EPUB-a: plik zrodlowy nie jest modyfikowany.
+# Brak krokow fixerow — dzielenie wyrazow (Pyphen), obejscie lang="en" i opcjonalne
+# naprawy dzieja sie wewnatrz eksportu. Kindle Previewer nie jest uzywany jako silnik.
+[[steps]]
+op = "to_kfx"
+[steps.options]
+profile = "kindle-pl-kfx"
+engine = "auto"
+fix_epub_first = true
+hyphenate = true
+clean_invisible = false
+repair_spaces = false

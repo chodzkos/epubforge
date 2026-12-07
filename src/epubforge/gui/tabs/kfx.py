@@ -1,4 +1,10 @@
-"""Zakładka GUI eksportu EPUB do formatów Kindle (KFX/MOBI/AZW3) — Qt."""
+"""Zakładka GUI eksportu EPUB do formatów Kindle (KFX/MOBI/AZW3) — Qt.
+
+Eksport KFX (każdy profil z :class:`KfxProfileSection`) korzysta z tego samego
+strumieniowego potoku ``calibre-debug -r "KFX Output"`` co CLI — bez wyboru silnika;
+log trafia do ``LogView``. Brak wspólnej zależności (calibre-debug, wtyczka, Kindle
+Previewer, Wine) przerywa wsad raz, błąd pojedynczej książki nie.
+"""
 
 from __future__ import annotations
 
@@ -21,12 +27,20 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from epubforge.converters import KfxOptions, MobiOptions, to_kfx_streaming, to_mobi_streaming
-from epubforge.converters.to_kfx import KfxEngine
+from epubforge.converters import (
+    KfxOptions,
+    MobiOptions,
+    to_kfx_streaming,
+    to_mobi_streaming,
+)
 from epubforge.converters.to_mobi import MobiEngine, MobiFormat
 from epubforge.core import Tool
 from epubforge.core.config import Config
+from epubforge.core.exceptions import ConverterNotFoundError
 from epubforge.gui.output import remember_output_dir, remembered_output_dir, resolve_output_dir
+from epubforge.gui.tabs.kfx_engines import mobi_engine_section
+from epubforge.gui.tabs.kfx_profile import KfxProfileSection
+from epubforge.gui.tabs.kfx_texts import format_tooltip as _format_tooltip
 from epubforge.gui.widgets import (
     FileList,
     LogView,
@@ -37,7 +51,13 @@ from epubforge.gui.widgets import (
     make_scrollable,
     path_entry_texts,
 )
-from epubforge.gui.workers import EmitLine, EmitProgress, ShouldCancel, Worker
+from epubforge.gui.workers import (
+    EmitLine,
+    EmitProgress,
+    ShouldCancel,
+    Worker,
+    emit_dependency_abort,
+)
 from epubforge.i18n import _, ngettext
 
 logger = logging.getLogger(__name__)
@@ -138,81 +158,15 @@ class KfxTab(QWidget):
         section.content_layout().addLayout(row)
 
     def _build_engine_sections(self, layout: QVBoxLayout) -> None:
-        """Buduje sekcje silników (KFX i MOBI) — widoczna jest jedna naraz."""
-        self.kfx_engine_section = self._build_kfx_engine_section()
-        self.mobi_engine_section = self._build_mobi_engine_section()
-        layout.addWidget(self.kfx_engine_section)
+        """Buduje profil KFX (silnik jest jeden) i sekcję silników MOBI — widoczna jedna naraz."""
+        self.mobi_engine_section = mobi_engine_section()
+        self.mobi_engine_group = self.mobi_engine_section.group
+        self.kindlegen_warning = self.mobi_engine_section.warning
+        for radio in self.mobi_engine_section.radios.values():
+            radio.toggled.connect(self._refresh_kindlegen_warning)
+        self.profile_section = KfxProfileSection()
+        layout.addWidget(self.profile_section)
         layout.addWidget(self.mobi_engine_section)
-
-    def _build_kfx_engine_section(self) -> Section:
-        """Buduje sekcję wyboru silnika KFX."""
-        section = Section(_("Silnik KFX"))
-        self.kfx_engine_group = QButtonGroup(self)
-
-        calibre = QRadioButton(_("Calibre + wtyczka KFX"))
-        calibre.setToolTip(_("Zalecany silnik KFX — Calibre z wtyczką KFX Output"))
-        calibre.setProperty("engine", "calibre")
-        calibre.setChecked(True)
-        calibre.toggled.connect(self._refresh_kp3_warning)
-        self.kfx_engine_group.addButton(calibre)
-        section.content_layout().addLayout(self._engine_row(calibre, _("ZALECANE")))
-
-        kp3 = QRadioButton("Kindle Previewer 3")
-        kp3.setToolTip(
-            _(
-                "Eksperymentalny silnik KFX — wrażliwy na nieidealny EPUB. "
-                "Preferuj Calibre + wtyczkę KFX Output."
-            )
-        )
-        kp3.setProperty("engine", "kindle-previewer")
-        kp3.toggled.connect(self._refresh_kp3_warning)
-        self.kfx_engine_group.addButton(kp3)
-        section.content_layout().addLayout(
-            self._engine_row(kp3, _("EKSPERYMENTALNE - wrażliwe na formatowanie"))
-        )
-
-        self.kp3_warning = QLabel(_kp3_warning())
-        self.kp3_warning.setWordWrap(True)
-        section.add_widget(self.kp3_warning)
-        return section
-
-    def _build_mobi_engine_section(self) -> Section:
-        """Buduje sekcję wyboru silnika MOBI/AZW3."""
-        section = Section(_("Silnik MOBI/AZW3"))
-        self.mobi_engine_group = QButtonGroup(self)
-
-        calibre = QRadioButton("Calibre ebook-convert")
-        calibre.setToolTip(_("Zalecany silnik MOBI/AZW3 — nowoczesny i aktywnie rozwijany"))
-        calibre.setProperty("engine", "calibre")
-        calibre.setChecked(True)
-        calibre.toggled.connect(self._refresh_kindlegen_warning)
-        self.mobi_engine_group.addButton(calibre)
-        section.content_layout().addLayout(self._engine_row(calibre, _("ZALECANE")))
-
-        kindlegen = QRadioButton("kindlegen")
-        kindlegen.setToolTip(
-            _(
-                "Wycofany przez Amazon (utknął na 2.9). Działa do MOBI, ale "
-                "zalecany jest Calibre ebook-convert."
-            )
-        )
-        kindlegen.setProperty("engine", "kindlegen")
-        kindlegen.toggled.connect(self._refresh_kindlegen_warning)
-        self.mobi_engine_group.addButton(kindlegen)
-        section.content_layout().addLayout(self._engine_row(kindlegen, _("WYCOFANY - opcjonalny")))
-
-        self.kindlegen_warning = QLabel(_kindlegen_warning())
-        self.kindlegen_warning.setWordWrap(True)
-        section.add_widget(self.kindlegen_warning)
-        return section
-
-    def _engine_row(self, radio: QRadioButton, badge: str) -> QHBoxLayout:
-        """Buduje wiersz: radiobutton + etykieta-status (badge)."""
-        row = QHBoxLayout()
-        row.addWidget(radio)
-        row.addWidget(QLabel(badge))
-        row.addStretch(1)
-        return row
 
     def _build_options_section(self, layout: QVBoxLayout) -> None:
         """Buduje pozostałe opcje konwersji."""
@@ -289,11 +243,9 @@ class KfxTab(QWidget):
         """Pokazuje sekcję silnika właściwą dla wybranego formatu."""
         fmt = self._current_format()
         is_kfx = fmt == "kfx"
-        self.kfx_engine_section.setVisible(is_kfx)
+        self.profile_section.setVisible(is_kfx)
         self.mobi_engine_section.setVisible(not is_kfx)
-        if is_kfx:
-            self._refresh_kp3_warning()
-        else:
+        if not is_kfx:
             self._refresh_kindlegen_warning()
         self.convert_button.setText(_("Konwertuj do {format}").format(format=fmt.upper()))
 
@@ -307,21 +259,10 @@ class KfxTab(QWidget):
         if files and not self.output_dir.get().strip():
             self.output_dir.set(str(files[0].parent))
 
-    def _kfx_engine(self) -> KfxEngine:
-        """Zwraca wybrany silnik KFX."""
-        button = self.kfx_engine_group.checkedButton()
-        return cast(KfxEngine, button.property("engine")) if button is not None else "calibre"
-
     def _mobi_engine(self) -> MobiEngine:
         """Zwraca wybrany silnik MOBI/AZW3."""
         button = self.mobi_engine_group.checkedButton()
         return cast(MobiEngine, button.property("engine")) if button is not None else "calibre"
-
-    def _refresh_kp3_warning(self) -> None:
-        """Pokazuje porady przy eksperymentalnym KP3 (tylko w trybie KFX)."""
-        self.kp3_warning.setVisible(
-            self._current_format() == "kfx" and self._kfx_engine() == "kindle-previewer"
-        )
 
     def _refresh_kindlegen_warning(self) -> None:
         """Pokazuje ostrzeżenie przy wybraniu wycofanego kindlegen."""
@@ -333,7 +274,7 @@ class KfxTab(QWidget):
 
     def _build_options_obj(self) -> KfxOptions:
         """Składa KfxOptions z aktualnego stanu formularza."""
-        return KfxOptions(engine=self._kfx_engine(), fix_epub_first=self.fix_epub_check.isChecked())
+        return self.profile_section.build_options(fix_epub_first=self.fix_epub_check.isChecked())
 
     def _build_mobi_options(self) -> MobiOptions:
         """Składa MobiOptions z aktualnego stanu formularza."""
@@ -425,10 +366,14 @@ def _run_kfx_worker(
     target_dir: Path | None,
     options: KfxOptions,
 ) -> tuple[int, int]:
-    """Konwertuje pliki do KFX po kolei. Zwraca ``(udane, łącznie)``."""
+    """Konwertuje pliki do KFX po kolei. Zwraca ``(udane, łącznie)``.
+
+    Brak wspólnej zależności (``ConverterNotFoundError``) przerywa wsad — kolejne
+    pliki i tak by się nie udały; błąd pojedynczej książki nie zatrzymuje reszty.
+    """
     succeeded = 0
     total = len(files)
-    for source in files:
+    for index, source in enumerate(files):
         if should_cancel():
             break
         emit_line(f"→ {source.name}", "cmd")
@@ -442,9 +387,14 @@ def _run_kfx_worker(
                 on_progress=emit_progress,
                 should_cancel=should_cancel,
             )
+        except ConverterNotFoundError as exc:
+            emit_dependency_abort(emit_line, exc, skipped=total - index - 1)
+            break
         except Exception as exc:
             logger.exception("Błąd konwersji KFX: %s", source)
-            emit_line(_("BŁĄD: {error}").format(error=exc), "err")
+            cause = getattr(exc, "cause", None)
+            prefix = f"[{cause}] " if cause else ""
+            emit_line(_("BŁĄD: {error}").format(error=f"{prefix}{exc}"), "err")
             continue
         if result.cancelled:
             break
@@ -494,31 +444,3 @@ def _run_mobi_worker(
         )
         succeeded += 1
     return succeeded, total
-
-
-def _format_tooltip(value: str) -> str:
-    """Zwraca tooltip formatu docelowego jako literal gettext dla Babel."""
-    if value == "mobi":
-        return _("MOBI — starszy, uniwersalny format Kindle")
-    if value == "azw3":
-        return _("AZW3 — format Kindle KF8 (Calibre)")
-    return _("KFX — nowoczesny format Kindle (Calibre + wtyczka KFX Output)")
-
-
-def _kp3_warning() -> str:
-    """Zwraca ostrzeżenie dla Kindle Previewer 3."""
-    return _(
-        "Kindle Previewer 3 jest eksperymentalny i bardziej wrażliwy na błędy EPUB. "
-        "Przed konwersją usuń niestandardowe fonty, uprość CSS, unikaj wymuszonych "
-        "marginesów i zostaw włączoną naprawę EPUB. Jeśli konwersja się nie powiedzie, "
-        "wróć do silnika Calibre + wtyczka KFX Output."
-    )
-
-
-def _kindlegen_warning() -> str:
-    """Zwraca ostrzeżenie dla kindlegen."""
-    return _(
-        "kindlegen jest oficjalnie wycofany przez Amazon (utknął na wersji 2.9) i nie "
-        "jest już rozwijany. Nadal tworzy poprawne pliki MOBI, ale zalecanym, "
-        "nowocześniejszym silnikiem jest Calibre ebook-convert."
-    )

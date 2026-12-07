@@ -8,7 +8,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from epubforge.cli._batch import format_dry_run, run_batch
+from epubforge.cli._batch import BatchAbortError, format_dry_run, run_batch
+from epubforge.converters import KfxOptions
+from epubforge.converters.kfx_profile import (
+    KfxDependencyError,
+    KfxExportError,
+    check_kfx_dependencies,
+)
+from epubforge.core.exceptions import ConversionError
 from epubforge.i18n import _
 from epubforge.recipes import (
     OutputLayout,
@@ -100,6 +107,9 @@ def run(args: argparse.Namespace) -> int:
         conflict_code = _check_output_conflicts(recipe, args)
         if conflict_code is not None:
             return conflict_code
+        dependency_code = _check_common_dependencies(recipe)
+        if dependency_code is not None:
+            return dependency_code
 
     payload = _RunPayload(
         recipe=recipe,
@@ -139,7 +149,38 @@ def _check_output_conflicts(recipe: Recipe, args: argparse.Namespace) -> int | N
     return 2
 
 
+def _uses_kfx(recipe: Recipe) -> bool:
+    """Czy receptura eksportuje do KFX (każdy profil idzie przez KFX Output)."""
+    return any(isinstance(step.options, KfxOptions) for step in recipe.steps)
+
+
+def _check_common_dependencies(recipe: Recipe) -> int | None:
+    """Sprawdza RAZ wspólne zależności wsadu (zamiast powtarzać ten sam błąd per plik)."""
+    if not _uses_kfx(recipe):
+        return None
+    try:
+        check_kfx_dependencies()
+    except KfxDependencyError as exc:
+        print(
+            _("Błąd wspólnej zależności [{cause}]: {error}").format(cause=exc.cause, error=exc),
+            file=sys.stderr,
+        )
+        print(_("Nie przetworzono żadnego pliku."), file=sys.stderr)
+        return 2
+    return None
+
+
 def _run_recipe_for_path(path: Path, raw_payload: object) -> str:
+    """Przetwarza jeden EPUB; brak wspólnej zależności KFX przerywa wsad, błąd książki nie."""
+    try:
+        return _run_recipe_for_path_unchecked(path, raw_payload)
+    except KfxDependencyError as exc:
+        raise BatchAbortError(f"[{exc.cause}] ({_('wspólna zależność')}) {exc}") from exc
+    except KfxExportError as exc:
+        raise ConversionError(f"[{exc.cause}] ({_('ten plik')}) {exc}") from exc
+
+
+def _run_recipe_for_path_unchecked(path: Path, raw_payload: object) -> str:
     """Przetwarza jeden EPUB dla batch runnera."""
     payload = cast(_RunPayload, raw_payload)
     lines: list[str] = [

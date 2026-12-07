@@ -31,14 +31,23 @@ from epubforge.core.publication_href import (
     read_publication_member,
     resolve_publication_member,
 )
+from epubforge.fixers.invisible_chars import clean_invisible_runs
 
 # ── Klucze reguł (stabilne — używane w raporcie, CLI i GUI) ──────────────────────
+RULE_INVISIBLE = "clean_invisible"
 RULE_QUOTES = "fix_quotes"
 RULE_DASHES = "fix_dashes"
 RULE_ELLIPSIS = "fix_ellipsis"
 RULE_NBSP_LETTERS = "nbsp_single_letters"
 RULE_NBSP_NUMBERS = "nbsp_numbers_units"
-_RULE_KEYS = (RULE_QUOTES, RULE_DASHES, RULE_ELLIPSIS, RULE_NBSP_LETTERS, RULE_NBSP_NUMBERS)
+_RULE_KEYS = (
+    RULE_QUOTES,
+    RULE_DASHES,
+    RULE_ELLIPSIS,
+    RULE_NBSP_LETTERS,
+    RULE_NBSP_NUMBERS,
+    RULE_INVISIBLE,
+)
 
 NBSP = " "
 SOFT_HYPHEN = "­"
@@ -116,6 +125,7 @@ class TypographyOptions:
     nbsp_single_letters: bool = True
     nbsp_numbers_units: bool = False
     skip_tags: set[str] = field(default_factory=lambda: set(_DEFAULT_SKIP_TAGS))
+    clean_invisible: bool = False
 
 
 @dataclass
@@ -275,6 +285,9 @@ def _apply_rules(
         state.prev_char = text[-1]
         return text
 
+    if options.clean_invisible:
+        text, changes = clean_invisible_runs(text)
+        counts[RULE_INVISIBLE] += changes
     if options.fix_ellipsis:
         text = _sub_count(_ELLIPSIS_RE, "…", text, counts, RULE_ELLIPSIS)
 

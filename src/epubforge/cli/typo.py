@@ -13,6 +13,7 @@ from epubforge.fixers import TypographyOptions, TypographyReport, fix_typography
 from epubforge.fixers.typography import (
     RULE_DASHES,
     RULE_ELLIPSIS,
+    RULE_INVISIBLE,
     RULE_NBSP_LETTERS,
     RULE_NBSP_NUMBERS,
     RULE_QUOTES,
@@ -22,6 +23,7 @@ from epubforge.i18n import _
 # Etykiety reguł do raportu CLI (literały gettext dla Babel).
 _RULE_LABELS: dict[str, str] = {
     RULE_QUOTES: _("cudzysłowy"),
+    RULE_INVISIBLE: _("serie niewidocznych znaków"),
     RULE_DASHES: _("pauzy"),
     RULE_ELLIPSIS: _("wielokropki"),
     RULE_NBSP_LETTERS: _("twarde spacje (sieroty)"),
@@ -42,6 +44,11 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
     """Rejestruje subkomendę ``typo`` w głównym parserze argparse."""
     parser = subparsers.add_parser("typo", help=_("Popraw typografię tekstu w EPUB"))
     add_batch_arguments(parser, file_help=_("Pliki EPUB do modyfikacji"))
+    parser.add_argument(
+        "--clean-invisible",
+        action="store_true",
+        help=_("Usuń serie niewidocznych znaków (3 i więcej)"),
+    )
     parser.add_argument(
         "--lang",
         default="pl",
@@ -94,6 +101,7 @@ def run(args: argparse.Namespace) -> int:
     """Uruchamia fixer typografii z argumentów CLI."""
     options = TypographyOptions(
         language=args.lang,
+        clean_invisible=args.clean_invisible,
         fix_quotes=args.fix_quotes,
         fix_dashes=args.fix_dashes,
         fix_ellipsis=args.fix_ellipsis,

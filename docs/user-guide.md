@@ -36,10 +36,10 @@ Część funkcji korzysta z zewnętrznych programów — EpubForge wykrywa je au
 |---|---|
 | **Pandoc** | konwersja TXT/MD/DOCX/HTML/ODT/RTF → EPUB |
 | **pdf2md** | zalecany silnik PDF → EPUB (PDF → Markdown → Pandoc); handoff „Otwórz w pdf2md" |
-| **Calibre** (`ebook-convert`) | konwersja (w tym PDF — fallback), eksport KFX/MOBI/AZW3 |
-| **Calibre — wtyczka KFX Output** | zalecany silnik eksportu KFX |
+| **Calibre** (`ebook-convert`) | konwersja (w tym PDF — fallback), eksport MOBI/AZW3 |
+| **Calibre — `calibre-debug` + wtyczka KFX Output** | jedyna ścieżka eksportu KFX (stan wtyczki: `epubforge doctor`) |
 | **Sigil**, **Calibre Editor/Viewer** | edycja/podgląd EPUB z Metadanych oraz handoff z górnych pasków Edytora i Walidacji |
-| **Kindle Previewer 3** | eksperymentalny silnik KFX |
+| **Kindle Previewer 3** | uruchamiany wewnętrznie przez wtyczkę KFX Output (dostępność potwierdza eksport) |
 | **kindlegen** | wycofany silnik MOBI (zalecane Calibre) |
 | **Java (Temurin JRE 17+)** + **EpubCheck 5.x** | walidacja EPUB (zakładka Walidacja / `epubforge check`) |
 
@@ -102,7 +102,8 @@ motywu, „O programie") i zakładki robocze:
   modernizuje pakiet: tworzy `nav.xhtml` ze spisu NCX, przenosi `guide` do landmarks,
   dodaje `dcterms:modified` i porządkuje daty/identyfikator. Dokumentów treści nie rusza;
   NCX domyślnie zostaje (opcja „Usuń NCX"). Raport transformacji trafia do logu.
-- **Eksport Kindle** — wybierz format (KFX / MOBI / AZW3) i silnik, opcjonalnie napraw
+- **Eksport Kindle** — wybierz format (KFX / MOBI / AZW3); dla KFX profil
+  (Standardowy / kindle-pl-kfx), dla MOBI/AZW3 silnik; opcjonalnie napraw
   EPUB przed konwersją, wskaż folder wyjściowy. Pasek postępu i przycisk **Anuluj**
   działają tak samo jak w Konwerterze (anulowanie kończy proces silnika).
 - **Edytor** — otwórz EPUB, przeglądaj pliki w drzewie (Tekst/Style/Obrazy/Fonty/Inne),
@@ -235,9 +236,10 @@ epubforge meta book.epub --title "Krew elfów" --author "Sapkowski, Andrzej" \
 # Statystyki książki (+ raport HTML)
 epubforge stats book.epub --report stats.html --top 50
 
-# Eksport Kindle (kfx: --engine auto [domyślnie] | calibre | kindle-previewer)
-epubforge kfx book.epub                          # auto: Calibre+KFX Output, potem Kindle Previewer
-epubforge kfx book.epub --engine calibre
+# Eksport Kindle (KFX zawsze przez calibre-debug -r "KFX Output";
+# --engine auto|calibre|kindle-previewer to tylko alias zgodności)
+epubforge kfx book.epub                          # profil standard
+epubforge kfx book.epub --profile kindle-pl-kfx --output-dir wyniki --json  # zob. docs/kindle-pl-kfx.md
 epubforge mobi book.epub --format azw3 --engine calibre
 ```
 

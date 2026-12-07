@@ -163,17 +163,21 @@ def _hyphenate_element(
     )
 
     if element.text and not blocked_here:
-        element.text = _hyphenate_text(element.text, dictionary, options.min_word_length)
+        element.text = hyphenate_text(element.text, dictionary, options.min_word_length)
 
     for child in element:
         if isinstance(child.tag, str):
             _hyphenate_element(child, dictionary, options, blocked=blocked_here)
         if child.tail and not blocked_here:
-            child.tail = _hyphenate_text(child.tail, dictionary, options.min_word_length)
+            child.tail = hyphenate_text(child.tail, dictionary, options.min_word_length)
 
 
-def _hyphenate_text(text: str, dictionary: pyphen.Pyphen, min_word_length: int) -> str:
-    """Dzieli słowa w tekście, zostawiając już podzielone tokeny bez zmian."""
+def hyphenate_text(text: str, dictionary: pyphen.Pyphen, min_word_length: int) -> str:
+    """Wstawia U+00AD słownikiem Pyphen; słowa z istniejącym U+00AD zostają bez zmian.
+
+    Jedyna implementacja wstawiania miękkich łączników w EpubForge (używana też przez
+    obejście językowe Kindle) — idempotentna.
+    """
 
     def replace(match: re.Match[str]) -> str:
         word = match.group(0)
