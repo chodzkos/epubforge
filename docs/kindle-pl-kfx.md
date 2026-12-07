@@ -356,8 +356,10 @@ Materiał testowy: [`tests/fixtures/Próba Kindle PL.epub`](../tests/fixtures/Pr
 
 Testy regresji:
 
-- `tests/test_kfx_live_registry.py::test_live_*` — z prawdziwym calibre (pomijany
-  bez zmiennych środowiskowych):
+- `tests/test_kfx_live_registry.py::test_doctor_queries_disabled_plugin_in_export_installation`
+  — z prawdziwym calibre i ZIP-em KFX Output, w izolowanej konfiguracji calibre;
+  sprawdza `doctor --json` **i** eksport (`kfx_output_disabled`). Pomijany bez
+  zmiennych środowiskowych:
 
   ```sh
   EPUBFORGE_TEST_CALIBRE_BIN=$TMPDIR/kfx-integration/calibre \
