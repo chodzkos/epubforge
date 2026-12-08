@@ -8,6 +8,8 @@ projekt stosuje [Semantic Versioning](https://semver.org/lang/pl/).
 ## [Unreleased]
 
 ### Added
+- Okno „O programie” korzysta z `AboutPanel` z gui-kit 0.5.4. Sprawdza w tle,
+  czy jest nowsze wydanie na GitHubie; przycisk „Pomoc” nadal otwiera pomoc offline.
 - **Profil `kindle-pl-kfx`** — eksport polskich książek do KFX (PDOC) bezpośrednio
   przez `calibre-debug -r "KFX Output"` (CLI `kfx --profile`, receptura, GUI).
   Tymczasowa kopia EPUB-a z dzieleniem Pyphen (istniejące SHY zachowane,

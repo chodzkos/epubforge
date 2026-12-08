@@ -416,6 +416,9 @@ with Epub("book.epub") as ebook:
 epubforge-gui
 ```
 
+W oknie **O programie** zobaczysz zainstalowaną wersję i link do wydania, jeśli
+na GitHubie pojawi się nowsze. Przycisk **Pomoc** działa także bez internetu.
+
 Motyw: przycisk **Motyw** w górnym pasku (Automatyczny / Jasny / Ciemny).
 „Automatyczny" podąża za ustawieniem systemu. Motyw realizuje **własny `theme.py`**
 (styl Fusion + paleta + akcenty QSS) — bez zewnętrznych bibliotek motywów, z akcentem

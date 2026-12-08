@@ -4175,31 +4175,40 @@ msgid_plural "{n} plików"
 msgstr[0] "{n} Datei"
 msgstr[1] "{n} Dateien"
 
-#: src/epubforge/gui/widgets/about_panel.py:60
+#: src/epubforge/gui/about_dialog.py:73
 #, python-brace-format
 msgid "Wersja {version}"
 msgstr "Version {version}"
 
-#: src/epubforge/gui/widgets/about_panel.py:64
+#: src/epubforge/gui/about_dialog.py:131
 msgid "Narzędzie do walidacji, naprawy i konwersji plików EPUB"
 msgstr "Werkzeug zum Validieren, Reparieren und Konvertieren von EPUB-Dateien"
 
-#: src/epubforge/gui/widgets/about_panel.py:71
+#: src/epubforge/gui/about_dialog.py:141
 msgid "Pomoc"
 msgstr "Hilfe"
 
-#: src/epubforge/gui/widgets/about_panel.py:72
+#: src/epubforge/gui/about_dialog.py:142
 msgid "Otwórz pomoc offline (zakładki per funkcja)"
 msgstr "Offline-Hilfe öffnen (Reiter pro Funktion)"
 
-#: src/epubforge/gui/widgets/about_panel.py:76
-msgid "Licencja: MIT"
-msgstr "Lizenz: MIT"
+#: src/epubforge/gui/about_dialog.py:74
+msgid "Sprawdzanie aktualizacji…"
+msgstr "Suche nach Aktualisierungen…"
 
-#: src/epubforge/gui/widgets/about_panel.py:97
+#: src/epubforge/gui/about_dialog.py:75
+msgid "Nie znaleziono nowszej wersji."
+msgstr "Keine neuere Version gefunden."
+
+#: src/epubforge/gui/about_dialog.py:76
 #, python-brace-format
-msgid "Otwórz w przeglądarce: {url}"
-msgstr "Im Browser öffnen: {url}"
+msgid "Dostępna aktualizacja: {version}"
+msgstr "Aktualisierung verfügbar: {version}"
+
+#: src/epubforge/gui/about_dialog.py:77
+#, python-brace-format
+msgid "Licencja: {name}"
+msgstr "Lizenz: {name}"
 
 #: src/epubforge/gui/widgets/code_editor.py:156
 #: src/epubforge/gui/widgets/code_editor.py:358

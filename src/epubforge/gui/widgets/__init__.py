@@ -16,7 +16,6 @@ from chodzkos_gui_kit.qt.widgets import (
     make_scrollable,
 )
 
-from epubforge.gui.widgets.about_panel import AboutPanel
 from epubforge.gui.widgets.code_editor import CodeEditor
 from epubforge.gui.widgets.css_inspector import CssInspector
 from epubforge.gui.widgets.html_preview import HtmlPreview
@@ -25,7 +24,6 @@ from epubforge.gui.widgets.section import Section
 from epubforge.i18n import _, ngettext
 
 __all__ = [
-    "AboutPanel",
     "CodeEditor",
     "CssInspector",
     "FileList",

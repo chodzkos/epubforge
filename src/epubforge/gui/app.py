@@ -8,14 +8,12 @@ import traceback
 from pathlib import Path
 from types import TracebackType
 
-from chodzkos_gui_kit.qt.theme import ThemeManager, ThemeName, ThemeSetting, mode_of
+from chodzkos_gui_kit.qt.theme import ThemeManager, ThemeSetting, mode_of
 from chodzkos_gui_kit.qt.titlebar import sync_titlebar
 from PySide6.QtCore import QByteArray, QEvent, QTimer
 from PySide6.QtGui import QActionGroup, QCloseEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
-    QDialog,
-    QDialogButtonBox,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -29,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from epubforge import __version__
 from epubforge.core import ConfigStore, Tool, default_config_path, detect_with_cache
+from epubforge.gui.about_dialog import AboutDialog
 from epubforge.gui.tabs import (
     ConverterTab,
     EditorTab,
@@ -39,7 +38,7 @@ from epubforge.gui.tabs import (
     TocTab,
     ValidatorTab,
 )
-from epubforge.gui.widgets import AboutPanel, LogView
+from epubforge.gui.widgets import LogView
 from epubforge.i18n import _, init_i18n
 
 logger = logging.getLogger(__name__)
@@ -62,35 +61,6 @@ _LANGUAGE_MENU_ITEMS: tuple[tuple[str, str], ...] = (
 
 _GEOMETRY_KEY = "window_geometry"
 _LANGUAGE_KEY = "language"
-
-
-class AboutDialog(QDialog):
-    """Małe okno „O programie" z panelem :class:`AboutPanel`."""
-
-    def __init__(self, parent: QWidget, mode: ThemeName) -> None:
-        super().__init__(parent)
-        self._mode = mode
-        self.setWindowTitle(_("O programie"))
-        layout = QVBoxLayout(self)
-        layout.addWidget(AboutPanel())
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        close_button = buttons.button(QDialogButtonBox.StandardButton.Close)
-        if close_button is not None:
-            close_button.setText(_("Zamknij"))
-        buttons.rejected.connect(self.reject)
-        buttons.accepted.connect(self.accept)
-        layout.addWidget(buttons)
-        self.resize(440, 380)
-
-    def set_mode(self, mode: ThemeName) -> None:
-        """Aktualizuje motyw okna i ustawia pasek tytułu na ten motyw."""
-        self._mode = mode
-        sync_titlebar(self, mode)
-
-    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 — Qt API
-        """Po utworzeniu natywnego okna ustawia kolor paska tytułu."""
-        super().showEvent(event)
-        sync_titlebar(self, self._mode)
 
 
 class MainWindow(QMainWindow):
@@ -409,6 +379,8 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
+        if self._about_dialog is not None:
+            self._about_dialog.close()
         self.editor_tab.dispose()
         self.config_data["theme"] = self.theme_manager.setting
         self.config_data[_GEOMETRY_KEY] = bytes(self.saveGeometry().toHex().data()).decode("ascii")

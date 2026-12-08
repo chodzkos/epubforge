@@ -89,6 +89,10 @@ def test_about_dialog_is_single_instance(qtbot: QtBot, qapp: QApplication, tmp_p
     first.reject()
     assert window._about_dialog is None
 
+    window._open_about()
+    window.close()
+    assert window._about_dialog is None
+
 
 def test_geometry_restored_from_config(qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> None:
     """Zapisana geometria z configu jest przywracana bez błędu."""
